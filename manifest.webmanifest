@@ -1,0 +1,13 @@
+{
+  "name": "J.A.R.V.I.S. — Roblox Assistant",
+  "short_name": "J.A.R.V.I.S.",
+  "description": "Copiloto de desenvolvimento Roblox: Luau, VFX, animações e modelagem.",
+  "lang": "pt-BR",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#050b16",
+  "theme_color": "#050b16",
+  "icons": [
+    { "src": "/assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

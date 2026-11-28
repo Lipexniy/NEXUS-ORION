@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#050b16">
+  <meta name="description" content="J.A.R.V.I.S. — copiloto de desenvolvimento Roblox: Luau, VFX, animações e modelagem.">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <title>J.A.R.V.I.S. — Roblox Assistant</title>
+</head>
+<body>
+  <div class="app">
+    <div class="scrim" id="scrim"></div>
+    <aside class="sidebar" id="sidebar">
+      <div class="side-head">
+        <div class="brand"><span class="brand-icon">J</span><span><b>J.A.R.V.I.S.</b><small>ROBLOX DEVELOPMENT AI</small></span></div>
+        <button class="icon-btn mobile-only" id="closeSidebar" aria-label="Fechar menu">×</button>
+      </div>
+      <button class="new-chat" id="newChat">＋ Nova conversa</button>
+      <div class="side-label">HISTÓRICO <span id="conversationCount">0</span></div>
+      <div class="conversation-list" id="conversationList"></div>
+      <div class="sidebar-bottom">
+        <button class="side-action" id="searchMemory">⌕ Buscar no histórico</button>
+        <button class="side-action" id="clearChat">⌫ Apagar mensagens desta conversa</button>
+        <div class="side-foot">Seu copiloto para criar no Roblox.<br><span>Histórico salvo neste navegador.</span></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <button class="icon-btn mobile-only" id="menuButton" aria-label="Abrir menu">☰</button>
+        <div class="top-title"><span class="status-led"></span><span>J.A.R.V.I.S. <small>ASSISTENTE PESSOAL</small></span></div>
+        <div class="top-actions">
+          <span class="ai-status" id="aiStatus">Verificando conexão…</span>
+          <button class="icon-btn" id="settingsTop" aria-label="Configurações">⚙</button>
+        </div>
+      </header>
+
+      <section class="content">
+        <section class="welcome" id="welcomePanel">
+          <div class="hero">
+            <div class="orb" aria-hidden="true"><div class="orb-ring"></div><div class="orb-ring ring2"></div><div class="orb-core">J</div><i></i><b></b></div>
+            <div class="hero-copy">
+              <p class="eyebrow">SISTEMA PESSOAL · ROBLOX</p>
+              <h1>Olá. Estou pronto.</h1>
+              <p>Vamos transformar suas ideias em sistemas, efeitos e experiências no Roblox.</p>
+              <div class="hero-status"><span></span> Aguardando sua próxima missão</div>
+            </div>
+          </div>
+          <div class="welcome-heading"><span>COMECE POR UMA ESPECIALIDADE</span><small>Escolha um atalho ou escreva sua ideia</small></div>
+          <div class="quick-grid">
+            <button class="quick-card" data-prompt="Crie um sistema em Luau para Roblox. Antes do código, explique onde cada objeto e script deve ficar no Explorer."><span class="quick-icon">&lt;/&gt;</span><b>Sistemas Luau</b><small>Scripts e lógica de jogo</small></button>
+            <button class="quick-card" data-prompt="Me ajude a criar um VFX para Roblox. Explique a hierarquia, attachments, emitters e propriedades."><span class="quick-icon">✧</span><b>VFX</b><small>Partículas, beams e trails</small></button>
+            <button class="quick-card" data-prompt="Planeje uma animação R15 para Roblox com poses, transições, timing e sugestões de movimento."><span class="quick-icon">↗</span><b>Animações</b><small>R6, R15 e sequências</small></button>
+            <button class="quick-card" data-prompt="Me ajude a planejar um modelo para Roblox Studio, incluindo estrutura, dimensões, materiais e organização."><span class="quick-icon">⬡</span><b>Modelagem</b><small>Assets e organização</small></button>
+          </div>
+          <div class="welcome-note"><span>◈</span><p>O J.A.R.V.I.S. explica onde colocar cada script, prioriza segurança cliente-servidor e avisa quando algo ainda precisa ser verificado.</p></div>
+        </section>
+
+        <section class="chat-view" id="chatPanel" hidden>
+          <div class="chat-heading"><div><p class="eyebrow">ÁREA DE COMANDO</p><h1 id="chatTitle">Conversa</h1></div><button class="icon-btn" id="settingsButton" aria-label="Configurações">⚙</button></div>
+          <div class="messages" id="messages" aria-live="polite"></div>
+        </section>
+      </section>
+
+      <footer class="composer-area">
+        <div class="composer">
+          <button class="attach-btn" id="attachButton" type="button" aria-label="Anexar imagem">＋</button>
+          <input id="imageInput" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+          <div class="compose-main">
+            <div class="attachment-preview" id="attachmentPreview" hidden></div>
+            <textarea id="messageInput" rows="1" maxlength="12000" placeholder="Descreva o que vamos criar..."></textarea>
+            <div class="compose-foot"><span>ENTER envia · SHIFT + ENTER quebra linha</span><span id="charCount">0 / 12000</span></div>
+          </div>
+          <button class="send-btn" id="sendButton" type="button" aria-label="Enviar">➤</button>
+        </div>
+        <div class="composer-bottom"><span>J.A.R.V.I.S. pode cometer erros. Confira scripts antes de usar em seu jogo.</span><button id="settingsButton2" class="text-link" type="button">Configurar acesso</button></div>
+      </footer>
+    </main>
+  </div>
+
+  <div class="modal" id="settingsModal" hidden>
+    <div class="modal-card">
+      <div class="modal-head"><div><p class="eyebrow">CONFIGURAÇÕES</p><h2>Acesso ao servidor</h2></div><button class="icon-btn" id="closeSettings" aria-label="Fechar">×</button></div>
+      <p class="modal-copy">Insira o código de acesso definido no servidor. Ele fica somente nesta sessão do navegador. A chave da OpenAI nunca deve ser colocada aqui.</p>
+      <label for="accessCode">Código de acesso</label>
+      <input id="accessCode" type="password" autocomplete="off" placeholder="Código configurado pelo responsável">
+      <div class="modal-actions"><button class="secondary-btn" id="forgetAccess">Esquecer código</button><button class="primary-btn" id="saveAccess">Salvar nesta sessão</button></div>
+      <p class="access-status" id="accessStatus">O código é enviado ao endpoint para proteger o uso da API.</p>
+      <div class="model-setting"><label for="modelSelect">Modo de resposta</label><select id="modelSelect"><option value="default">Modelo configurado no servidor</option></select><p>O modelo real é escolhido por uma variável secreta no servidor, não pelo navegador.</p></div>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="/app.js" defer></script>
+</body>
+</html>
