@@ -42,4 +42,5 @@ O endpoint exige `JARVIS_ACCESS_CODE`, mas essa proteção não é autenticaçã
 
 ## Teste local
 
-É possível testar a interface estática abrindo `index.html`, mas as chamadas `/api/...` só funcionarão em ambiente compatível com as funções serverless da Vercel. Para testar o projeto completo localmente, use a CLI oficial da Vercel e configure as variáveis de ambiente localmente sem compartilhar o arquivo `.env`.
+É possível testar a interface estática abrindo `index.html`, mas as chamadas `/api/...` só funcionarão em ambiente compatível com as funções serverless da Vercel. Para testar o projeto completo localmente, use a CLI oficial da Vercel e configure as variáveis de ambiente localmente sem compartilhar o arquivo `.env`.## NEXUS-ORION
+Atualização de identidade do projeto em andamento.
