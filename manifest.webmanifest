@@ -1,12 +1,12 @@
 {
   "name": "NEXUS-ORION — Assistente Roblox",
   "short_name": "NEXUS-ORION",
-  "description": "Assistente pessoal para Roblox Studio, Luau e criação multimídia.",
+  "description": "Assistente pessoal privado para Roblox Studio, Luau e programação.",
   "lang": "pt-BR",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#050b16",
-  "theme_color": "#050b16",
+  "background_color": "#030914",
+  "theme_color": "#030914",
   "icons": [{ "src": "/assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
 }
