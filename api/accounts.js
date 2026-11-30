@@ -62,10 +62,29 @@ function applyProfilePatchToUser(user, patch = {}, store) {
   }
 
   if (patch.avatar !== undefined) {
-    if (!Accounts.isSafeImageDataUrl(patch.avatar)) {
-      errors.push('Imagem de avatar inválida ou acima do limite (máx. ~2.3 MB PNG/JPG/WebP).');
+    const curAvatar = typeof user.avatar === 'object' && user.avatar !== null ? user.avatar : { url: typeof user.avatar === 'string' ? user.avatar : '', posX: 50, posY: 50, scale: 100 };
+    if (typeof patch.avatar === 'object' && patch.avatar !== null) {
+      const urlVal = patch.avatar.url !== undefined ? patch.avatar.url : curAvatar.url;
+      if (!Accounts.isSafeImageDataUrl(urlVal)) {
+        errors.push('Imagem de avatar inválida ou acima do limite.');
+      } else {
+        const posX = Math.max(0, Math.min(100, Math.round(Number(patch.avatar.posX ?? curAvatar.posX ?? 50))));
+        const posY = Math.max(0, Math.min(100, Math.round(Number(patch.avatar.posY ?? curAvatar.posY ?? 50))));
+        const scale = Math.max(50, Math.min(350, Math.round(Number(patch.avatar.scale ?? curAvatar.scale ?? 100))));
+        user.avatar = { url: urlVal || '', posX, posY, scale };
+      }
     } else {
-      user.avatar = patch.avatar || '';
+      const urlVal = patch.avatar;
+      if (!Accounts.isSafeImageDataUrl(urlVal)) {
+        errors.push('Imagem de avatar inválida ou acima do limite.');
+      } else {
+        user.avatar = {
+          url: urlVal || '',
+          posX: curAvatar.posX ?? 50,
+          posY: curAvatar.posY ?? 50,
+          scale: curAvatar.scale ?? 100,
+        };
+      }
     }
   }
 
@@ -77,7 +96,7 @@ function applyProfilePatchToUser(user, patch = {}, store) {
     } else {
       const posX = Math.max(0, Math.min(100, Math.round(Number(patch.banner.posX ?? curBanner.posX ?? 50))));
       const posY = Math.max(0, Math.min(100, Math.round(Number(patch.banner.posY ?? curBanner.posY ?? 50))));
-      const scale = Math.max(100, Math.min(220, Math.round(Number(patch.banner.scale ?? curBanner.scale ?? 100))));
+      const scale = Math.max(50, Math.min(350, Math.round(Number(patch.banner.scale ?? curBanner.scale ?? 100))));
       user.banner = { url: urlVal || '', posX, posY, scale };
     }
   }

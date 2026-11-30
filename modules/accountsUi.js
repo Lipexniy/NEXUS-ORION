@@ -105,21 +105,68 @@
     const dot = showStatusDot && statusKey !== 'hidden'
       ? `<i class="avatar-status-dot" style="background:${statusColor}" title="${esc((STATUS_LABELS[statusKey] || STATUS_LABELS.online).label)}"></i>`
       : '';
+    const av = user?.avatar;
+    const avUrl = typeof av === 'object' && av !== null ? av.url : (typeof av === 'string' ? av : '');
+    const posX = typeof av === 'object' && av !== null ? (av.posX ?? 50) : 50;
+    const posY = typeof av === 'object' && av !== null ? (av.posY ?? 50) : 50;
+    const scale = typeof av === 'object' && av !== null ? (av.scale ?? 100) : 100;
+    const isVideo = /^data:video\//.test(avUrl);
+
+    const mediaEl = isVideo
+      ? `<video src="${esc(avUrl)}" autoplay muted loop playsinline style="object-position:${posX}% ${posY}%;transform:scale(${scale / 100})"></video>`
+      : (avUrl ? `<img src="${esc(avUrl)}" alt="${esc(user.displayName || 'Avatar')}" style="object-position:${posX}% ${posY}%;transform:scale(${scale / 100})">` : `<span>${initials}</span>`);
+
     return `
       <span class="nx-avatar" style="width:${size}px;height:${size}px">
-        ${user?.avatar ? `<img src="${esc(user.avatar)}" alt="${esc(user.displayName || 'Avatar')}">` : `<span>${initials}</span>`}
+        <span class="nx-avatar-inner">
+          ${mediaEl}
+        </span>
         ${dot}
       </span>
     `;
   }
 
   async function processAvatarOrBannerFile(file, maxSide = 900) {
-    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
-      throw new Error('Use imagens PNG, JPG ou WebP.');
+    const validTypes = ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'video/mp4', 'video/webm', 'video/quicktime'];
+    if (!validTypes.includes(file.type)) {
+      throw new Error('Use imagens (PNG, JPG, WebP, GIF) ou vídeos (MP4, WebM de até 7s).');
     }
-    if (file.size > 5 * 1024 * 1024) {
-      throw new Error('Imagem acima do limite de 5 MB.');
+    if (file.size > 12 * 1024 * 1024) {
+      throw new Error('Arquivo acima do limite de 12 MB.');
     }
+
+    if (file.type.startsWith('video/')) {
+      const videoDataUrl = await new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(r.result);
+        r.onerror = () => reject(new Error('Falha ao ler arquivo de vídeo.'));
+        r.readAsDataURL(file);
+      });
+      await new Promise((resolve, reject) => {
+        const vid = document.createElement('video');
+        vid.preload = 'metadata';
+        vid.onloadedmetadata = () => {
+          if (vid.duration > 7.5) {
+            reject(new Error('O vídeo deve ter no máximo 7 segundos.'));
+          } else {
+            resolve();
+          }
+        };
+        vid.onerror = () => reject(new Error('Arquivo de vídeo inválido.'));
+        vid.src = videoDataUrl;
+      });
+      return videoDataUrl;
+    }
+
+    if (file.type === 'image/gif') {
+      return new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(r.result);
+        r.onerror = () => reject(new Error('Falha ao ler arquivo GIF.'));
+        r.readAsDataURL(file);
+      });
+    }
+
     const raw = await new Promise((resolve, reject) => {
       const r = new FileReader();
       r.onload = () => resolve(r.result);
@@ -138,6 +185,169 @@
     c.height = Math.max(1, Math.round(img.height * scale));
     c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
     return c.toDataURL('image/jpeg', 0.86);
+  }
+
+  function openMediaCropModal({ url, isVideo, isGif, mode, currentCrop, onConfirm, onCancel }) {
+    if (!url) return;
+    let curX = Math.max(0, Math.min(100, Math.round(Number(currentCrop?.posX ?? 50))));
+    let curY = Math.max(0, Math.min(100, Math.round(Number(currentCrop?.posY ?? 50))));
+    let curScale = Math.max(50, Math.min(350, Math.round(Number(currentCrop?.scale ?? 100))));
+
+    const modalEl = document.createElement('div');
+    modalEl.className = 'crop-modal-overlay';
+    modalEl.id = 'cropModalOverlay';
+    modalEl.innerHTML = `
+      <div class="crop-modal-card" role="dialog" aria-modal="true">
+        <div class="crop-modal-header">
+          <div class="crop-modal-title-row">
+            <span class="crop-badge">${mode === 'avatar' ? '✂ RECORTE CIRCULAR' : '✂ RECORTE PANORÂMICO'}</span>
+            <h3 style="margin:4px 0 2px">${mode === 'avatar' ? 'Ajustar Foto de Perfil' : 'Ajustar Capa do Perfil'}</h3>
+            <p class="crop-sub">${mode === 'avatar' ? 'Recorte redondo (estilo TikTok / Discord). Dê zoom e posicione arrastando.' : 'Enquadramento panorâmico. Dê zoom e posicione arrastando.'}</p>
+          </div>
+          <button class="crop-close-btn" id="cropCloseBtn" type="button" aria-label="Fechar">✕</button>
+        </div>
+
+        <div class="crop-stage-container ${mode === 'avatar' ? 'crop-mode-avatar' : 'crop-mode-banner'}">
+          <div class="crop-viewport" id="cropViewport" title="Arraste para mover o enquadramento">
+            ${isVideo
+              ? `<video id="cropMediaEl" src="${esc(url)}" autoplay muted loop playsinline></video>`
+              : `<img id="cropMediaEl" src="${esc(url)}" alt="Prévia de recorte">`}
+          </div>
+          <div class="crop-drag-hint"><span>⇄ Arraste com o dedo ou mouse para posicionar</span></div>
+        </div>
+
+        <div class="crop-controls-panel">
+          <div class="crop-control-row">
+            <span class="crop-ctrl-label">🔍 Zoom: <strong id="cropZoomVal">${curScale}%</strong></span>
+            <div class="crop-slider-wrap">
+              <button class="crop-step-btn" id="cropZoomMinus" type="button" title="Diminuir zoom">-</button>
+              <input id="cropZoomSlider" type="range" min="50" max="350" value="${curScale}">
+              <button class="crop-step-btn" id="cropZoomPlus" type="button" title="Aumentar zoom">+</button>
+            </div>
+          </div>
+
+          <div class="crop-xy-grid">
+            <label>Posição Horizontal (X: <b id="cropXVal">${curX}%</b>)
+              <input id="cropXSlider" type="range" min="0" max="100" value="${curX}">
+            </label>
+            <label>Posição Vertical (Y: <b id="cropYVal">${curY}%</b>)
+              <input id="cropYSlider" type="range" min="0" max="100" value="${curY}">
+            </label>
+          </div>
+
+          <div class="crop-quick-actions">
+            <button class="secondary-btn btn-xs" id="cropCenterBtn" type="button">◎ Centralizar (50% / 100%)</button>
+            <span class="crop-fmt-tag">${isVideo ? '🎬 Vídeo (máx 7s)' : (isGif ? '✨ GIF Animado' : '🖼️ Imagem')}</span>
+          </div>
+        </div>
+
+        <div class="crop-modal-footer">
+          <button class="secondary-btn" id="cropCancelBtn" type="button">Cancelar</button>
+          <button class="primary-btn" id="cropConfirmBtn" type="button">✔ Confirmar e Aplicar</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modalEl);
+
+    const mediaEl = modalEl.querySelector('#cropMediaEl');
+    const zoomSlider = modalEl.querySelector('#cropZoomSlider');
+    const zoomVal = modalEl.querySelector('#cropZoomVal');
+    const xSlider = modalEl.querySelector('#cropXSlider');
+    const ySlider = modalEl.querySelector('#cropYSlider');
+    const xVal = modalEl.querySelector('#cropXVal');
+    const yVal = modalEl.querySelector('#cropYVal');
+    const viewport = modalEl.querySelector('#cropViewport');
+
+    const updatePreview = () => {
+      if (mediaEl) {
+        mediaEl.style.objectPosition = `${curX}% ${curY}%`;
+        mediaEl.style.transform = `scale(${curScale / 100})`;
+      }
+      zoomSlider.value = curScale;
+      zoomVal.textContent = `${curScale}%`;
+      xSlider.value = curX;
+      xVal.textContent = `${curX}%`;
+      ySlider.value = curY;
+      yVal.textContent = `${curY}%`;
+    };
+    updatePreview();
+
+    zoomSlider.oninput = () => {
+      curScale = Number(zoomSlider.value);
+      updatePreview();
+    };
+    modalEl.querySelector('#cropZoomMinus').onclick = () => {
+      curScale = Math.max(50, curScale - 15);
+      updatePreview();
+    };
+    modalEl.querySelector('#cropZoomPlus').onclick = () => {
+      curScale = Math.min(350, curScale + 15);
+      updatePreview();
+    };
+    xSlider.oninput = () => {
+      curX = Number(xSlider.value);
+      updatePreview();
+    };
+    ySlider.oninput = () => {
+      curY = Number(ySlider.value);
+      updatePreview();
+    };
+    modalEl.querySelector('#cropCenterBtn').onclick = () => {
+      curX = 50;
+      curY = 50;
+      curScale = 100;
+      updatePreview();
+    };
+
+    let isDragging = false;
+    let startClientX = 0, startClientY = 0;
+    let initX = curX, initY = curY;
+
+    const onDragStart = (e) => {
+      isDragging = true;
+      const pt = e.touches ? e.touches[0] : e;
+      startClientX = pt.clientX;
+      startClientY = pt.clientY;
+      initX = curX;
+      initY = curY;
+      if (e.cancelable && e.type !== 'touchstart') e.preventDefault();
+    };
+
+    const onDragMove = (e) => {
+      if (!isDragging) return;
+      const pt = e.touches ? e.touches[0] : e;
+      const dx = pt.clientX - startClientX;
+      const dy = pt.clientY - startClientY;
+      curX = Math.max(0, Math.min(100, Math.round(initX - (dx * 0.35))));
+      curY = Math.max(0, Math.min(100, Math.round(initY - (dy * 0.35))));
+      updatePreview();
+    };
+
+    const onDragEnd = () => { isDragging = false; };
+
+    viewport.addEventListener('mousedown', onDragStart);
+    window.addEventListener('mousemove', onDragMove);
+    window.addEventListener('mouseup', onDragEnd);
+
+    viewport.addEventListener('touchstart', onDragStart, { passive: true });
+    window.addEventListener('touchmove', onDragMove, { passive: true });
+    window.addEventListener('touchend', onDragEnd);
+
+    const cleanup = () => {
+      window.removeEventListener('mousemove', onDragMove);
+      window.removeEventListener('mouseup', onDragEnd);
+      window.removeEventListener('touchmove', onDragMove);
+      window.removeEventListener('touchend', onDragEnd);
+      modalEl.remove();
+    };
+
+    modalEl.querySelector('#cropCloseBtn').onclick = () => { cleanup(); if (onCancel) onCancel(); };
+    modalEl.querySelector('#cropCancelBtn').onclick = () => { cleanup(); if (onCancel) onCancel(); };
+
+    modalEl.querySelector('#cropConfirmBtn').onclick = () => {
+      cleanup();
+      if (onConfirm) onConfirm({ url, posX: curX, posY: curY, scale: curScale });
+    };
   }
 
   function renderAuthGate(container, authData, handlers) {
@@ -216,7 +426,7 @@
           ${mode === 'login' ? `
             <form id="authLoginForm">
               <label for="loginIdentifier">E-mail ou @username</label>
-              <input id="loginIdentifier" type="text" autocomplete="username" placeholder="ex.: nome@email.com ou @usuario" required>
+              <input id="loginIdentifier" type="text" autocomplete="username" value="${esc((typeof localStorage !== 'undefined' && localStorage.getItem('nexus_last_identifier')) || 'cane_wyizard')}" placeholder="ex.: nome@email.com ou @usuario" required>
               <label for="loginPassword">Senha</label>
               <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Sua senha" required>
               <details class="creator-passcode-details" open>
@@ -490,7 +700,12 @@
       posY: Number(user.banner?.posY ?? 50),
       scale: Number(user.banner?.scale ?? 100),
     };
-    let avatarData = user.avatar || '';
+    let avatarState = {
+      url: typeof user.avatar === 'object' && user.avatar !== null ? (user.avatar.url || '') : (typeof user.avatar === 'string' ? user.avatar : ''),
+      posX: typeof user.avatar === 'object' && user.avatar !== null ? Number(user.avatar.posX ?? 50) : 50,
+      posY: typeof user.avatar === 'object' && user.avatar !== null ? Number(user.avatar.posY ?? 50) : 50,
+      scale: typeof user.avatar === 'object' && user.avatar !== null ? Number(user.avatar.scale ?? 100) : 100,
+    };
     let emblemDraft = user.isCreator ? { ...(user.creatorEmblem || {}) } : null;
 
     const stInfo = STATUS_LABELS[user.status?.state || 'online'] || STATUS_LABELS.online;
@@ -512,22 +727,28 @@
       <section class="holo-panel profile-hero-card">
         <div class="profile-banner-stage" id="profileBannerStage">
           ${bannerState.url
-            ? `<img id="profileBannerImg" src="${esc(bannerState.url)}" alt="Banner do perfil" style="object-position:${bannerState.posX}% ${bannerState.posY}%;transform:scale(${bannerState.scale / 100})">`
+            ? (/^data:video\//.test(bannerState.url)
+                ? `<video id="profileBannerImg" src="${esc(bannerState.url)}" autoplay muted loop playsinline style="width:100%;height:100%;object-fit:cover;object-position:${bannerState.posX}% ${bannerState.posY}%;transform:scale(${bannerState.scale / 100})"></video>`
+                : `<img id="profileBannerImg" src="${esc(bannerState.url)}" alt="Banner do perfil" style="object-position:${bannerState.posX}% ${bannerState.posY}%;transform:scale(${bannerState.scale / 100})">`)
             : '<div class="profile-banner-default"></div>'}
           <div class="profile-banner-actions">
-            <label class="secondary-btn btn-xs file-btn">Alterar Capa
-              <input id="profileBannerInput" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+            <label class="secondary-btn btn-xs file-btn">Alterar Capa (Foto/Vídeo/GIF)
+              <input id="profileBannerInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm" hidden>
             </label>
+            <button class="secondary-btn btn-xs" id="profileBannerCropBtn" type="button" title="Recortar ou ajustar capa no modal">✂ Ajustar Capa</button>
             ${bannerState.url ? '<button class="secondary-btn btn-xs" id="profileBannerClearBtn" type="button">Remover</button>' : ''}
           </div>
         </div>
 
         <div class="profile-identity-row">
           <div class="profile-avatar-stack">
-            <div id="profileHeroAvatarWrap">${renderAvatarHtml({ ...user, avatar: avatarData }, 88, true)}</div>
-            <label class="secondary-btn btn-xs file-btn">Foto
-              <input id="profileAvatarInput" type="file" accept="image/png,image/jpeg,image/webp" hidden>
-            </label>
+            <div id="profileHeroAvatarWrap">${renderAvatarHtml({ ...user, avatar: avatarState }, 88, true)}</div>
+            <div class="avatar-action-btns">
+              <label class="secondary-btn btn-xs file-btn">Foto
+                <input id="profileAvatarInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm" hidden>
+              </label>
+              <button class="secondary-btn btn-xs" id="profileAvatarCropBtn" type="button" title="Recorte redondo e zoom estilo TikTok">✂ Ajustar</button>
+            </div>
           </div>
           <div class="profile-identity-meta">
             <div class="profile-name-line">
@@ -551,7 +772,10 @@
       <div class="split-2">
         <!-- Edit Profile & Banner Cropper -->
         <section class="holo-panel">
-          <h3>Editar Perfil &amp; Enquadramento de Capa</h3>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+            <h3 style="margin:0">Editar Perfil &amp; Capa</h3>
+            <span id="pfAutoSaveNotice" class="profile-autosave-badge">● Status salvo automaticamente</span>
+          </div>
           <form id="profileEditForm">
             <div class="form-grid">
               <label>Nome de Exibição
@@ -594,7 +818,22 @@
                 </label>
               </div>
               <label>Zoom (<b id="pfCropScaleVal">${bannerState.scale}%</b>)
-                <input id="pfCropScale" type="range" min="100" max="220" value="${bannerState.scale}">
+                <input id="pfCropScale" type="range" min="50" max="350" value="${bannerState.scale}">
+              </label>
+            </div>
+
+            <div class="banner-crop-controls" style="margin-top:12px">
+              <span class="eyebrow">AJUSTE DE FOTO DE PERFIL (AVATAR)</span>
+              <div class="form-grid">
+                <label>Avatar Posição X (<b id="pfAvCropXVal">${avatarState.posX}%</b>)
+                  <input id="pfAvCropX" type="range" min="0" max="100" value="${avatarState.posX}">
+                </label>
+                <label>Avatar Posição Y (<b id="pfAvCropYVal">${avatarState.posY}%</b>)
+                  <input id="pfAvCropY" type="range" min="0" max="100" value="${avatarState.posY}">
+                </label>
+              </div>
+              <label>Avatar Zoom (<b id="pfAvCropScaleVal">${avatarState.scale}%</b>)
+                <input id="pfAvCropScale" type="range" min="50" max="350" value="${avatarState.scale}">
               </label>
             </div>
 
@@ -811,21 +1050,114 @@
     container.querySelectorAll('[data-nav-jump]').forEach((b) => { b.onclick = () => api.navigate(b.dataset.navJump); });
     container.querySelectorAll('[data-nav-back]').forEach((b) => { b.onclick = () => api.navigate('central'); });
 
+    let autoSaveTimer = null;
+    const persistProfileStateLocally = () => {
+      try {
+        const draft = {
+          displayName: container.querySelector('#pfDisplayName')?.value?.trim() || user.displayName,
+          username: container.querySelector('#pfUsername')?.value?.trim() || user.username,
+          region: container.querySelector('#pfRegion')?.value || user.region,
+          bio: container.querySelector('#pfBio')?.value ?? user.bio,
+          status: {
+            state: container.querySelector('#pfStatusState')?.value || user.status?.state || 'online',
+            text: container.querySelector('#pfStatusText')?.value?.trim() ?? (user.status?.text || ''),
+          },
+          avatar: avatarState,
+          banner: bannerState,
+          updatedAt: Date.now(),
+        };
+        localStorage.setItem('nexus_profile_persistence', JSON.stringify(draft));
+        if (user) {
+          const merged = { ...user, ...draft };
+          localStorage.setItem('nexus_saved_user', JSON.stringify(merged));
+        }
+      } catch {}
+    };
+
+    const triggerAutoSave = async (immediate = false, showFeedback = false) => {
+      persistProfileStateLocally();
+      if (autoSaveTimer) clearTimeout(autoSaveTimer);
+
+      const doSave = async () => {
+        const notice = container.querySelector('#pfAutoSaveNotice');
+        if (notice) notice.textContent = '⟳ Salvando alterações…';
+        try {
+          const payload = {
+            displayName: container.querySelector('#pfDisplayName')?.value?.trim() || user.displayName,
+            username: container.querySelector('#pfUsername')?.value?.trim() || user.username,
+            region: container.querySelector('#pfRegion')?.value || user.region,
+            bio: container.querySelector('#pfBio')?.value ?? user.bio,
+            status: {
+              state: container.querySelector('#pfStatusState')?.value || 'online',
+              text: container.querySelector('#pfStatusText')?.value?.trim() ?? '',
+            },
+            avatar: avatarState,
+            banner: bannerState,
+          };
+          const res = await fetch('/api/accounts?action=update_profile', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', ...api.getAuthHeaders() },
+            body: JSON.stringify(payload),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Falha ao sincronizar.');
+          if (data.user) {
+            ctx.onUserUpdated(data.user);
+            const st = STATUS_LABELS[data.user.status?.state || 'online'] || STATUS_LABELS.online;
+            const line = container.querySelector('.profile-status-line');
+            if (line) {
+              line.innerHTML = `<i class="status-dot-sm" style="background:${st.color}"></i><span>${esc(st.label)}${data.user.status?.text ? ` — ${esc(data.user.status.text)}` : ''}</span>`;
+            }
+          }
+          if (notice) notice.textContent = '● Status salvo automaticamente';
+          if (showFeedback) api.toast?.('Perfil e enquadramentos salvos com sucesso!');
+        } catch (err) {
+          if (notice) notice.textContent = '⚠ Salvo localmente no dispositivo';
+          if (showFeedback) api.toast?.(err.message);
+        }
+      };
+
+      if (immediate) {
+        await doSave();
+      } else {
+        autoSaveTimer = setTimeout(doSave, 600);
+      }
+    };
+
     const refreshBannerPreview = () => {
       const stage = container.querySelector('#profileBannerStage');
       if (!stage) return;
-      let img = stage.querySelector('#profileBannerImg');
+      let media = stage.querySelector('#profileBannerImg');
+      const isVid = /^data:video\//.test(bannerState.url || '');
       if (bannerState.url) {
-        if (!img) {
+        if (!media || (isVid && media.tagName !== 'VIDEO') || (!isVid && media.tagName === 'VIDEO')) {
+          media?.remove();
           stage.querySelector('.profile-banner-default')?.remove();
-          img = document.createElement('img');
-          img.id = 'profileBannerImg';
-          img.alt = 'Banner do perfil';
-          stage.prepend(img);
+          media = document.createElement(isVid ? 'video' : 'img');
+          media.id = 'profileBannerImg';
+          if (isVid) {
+            media.autoplay = true;
+            media.muted = true;
+            media.loop = true;
+            media.playsInline = true;
+            media.style.width = '100%';
+            media.style.height = '100%';
+            media.style.objectFit = 'cover';
+          } else {
+            media.alt = 'Banner do perfil';
+          }
+          stage.prepend(media);
         }
-        img.src = bannerState.url;
-        img.style.objectPosition = `${bannerState.posX}% ${bannerState.posY}%`;
-        img.style.transform = `scale(${bannerState.scale / 100})`;
+        media.src = bannerState.url;
+        media.style.objectPosition = `${bannerState.posX}% ${bannerState.posY}%`;
+        media.style.transform = `scale(${bannerState.scale / 100})`;
+      } else {
+        media?.remove();
+        if (!stage.querySelector('.profile-banner-default')) {
+          const def = document.createElement('div');
+          def.className = 'profile-banner-default';
+          stage.prepend(def);
+        }
       }
     };
 
@@ -842,69 +1174,181 @@
         container.querySelector('#pfCropYVal').textContent = `${bannerState.posY}%`;
         container.querySelector('#pfCropScaleVal').textContent = `${bannerState.scale}%`;
         refreshBannerPreview();
+        triggerAutoSave(false, false);
       };
     });
 
-    container.querySelector('#profileBannerInput').onchange = async (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      try {
-        bannerState.url = await processAvatarOrBannerFile(file, 1280);
-        refreshBannerPreview();
-        api.toast?.('Capa carregada. Clique em "Salvar Alterações de Perfil" para gravar.');
-      } catch (err) {
-        api.toast?.(err.message);
-      }
-      e.target.value = '';
+    const openBannerCropper = (mediaUrl) => {
+      const isVid = /^data:video\//.test(mediaUrl || '');
+      const isG = /^data:image\/gif/.test(mediaUrl || '');
+      openMediaCropModal({
+        url: mediaUrl,
+        isVideo: isVid,
+        isGif: isG,
+        mode: 'banner',
+        currentCrop: bannerState,
+        onConfirm: async (crop) => {
+          bannerState = {
+            url: crop.url,
+            posX: crop.posX,
+            posY: crop.posY,
+            scale: crop.scale,
+          };
+          if (rx) rx.value = crop.posX;
+          if (ry) ry.value = crop.posY;
+          if (rs) rs.value = crop.scale;
+          const xLbl = container.querySelector('#pfCropXVal');
+          const yLbl = container.querySelector('#pfCropYVal');
+          const sLbl = container.querySelector('#pfCropScaleVal');
+          if (xLbl) xLbl.textContent = `${crop.posX}%`;
+          if (yLbl) yLbl.textContent = `${crop.posY}%`;
+          if (sLbl) sLbl.textContent = `${crop.scale}%`;
+          refreshBannerPreview();
+          await triggerAutoSave(true, true);
+        },
+      });
     };
-    const clearBanBtn = container.querySelector('#profileBannerClearBtn');
-    if (clearBanBtn) {
-      clearBanBtn.onclick = () => {
-        bannerState.url = '';
-        container.querySelector('#profileBannerImg')?.remove();
+
+    const bannerInput = container.querySelector('#profileBannerInput');
+    if (bannerInput) {
+      bannerInput.onchange = async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          const rawUrl = await processAvatarOrBannerFile(file, 1280);
+          openBannerCropper(rawUrl);
+        } catch (err) {
+          api.toast?.(err.message);
+        }
+        e.target.value = '';
       };
     }
 
-    container.querySelector('#profileAvatarInput').onchange = async (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      try {
-        avatarData = await processAvatarOrBannerFile(file, 520);
-        container.querySelector('#profileHeroAvatarWrap').innerHTML = renderAvatarHtml({ ...user, avatar: avatarData }, 88, true);
-        api.toast?.('Foto preparada. Clique em "Salvar Alterações de Perfil" para aplicar.');
-      } catch (err) {
-        api.toast?.(err.message);
-      }
-      e.target.value = '';
+    const banCropBtn = container.querySelector('#profileBannerCropBtn');
+    if (banCropBtn) {
+      banCropBtn.onclick = () => {
+        if (bannerState.url) {
+          openBannerCropper(bannerState.url);
+        } else {
+          bannerInput?.click();
+        }
+      };
+    }
+
+    const clearBanBtn = container.querySelector('#profileBannerClearBtn');
+    if (clearBanBtn) {
+      clearBanBtn.onclick = async () => {
+        bannerState.url = '';
+        refreshBannerPreview();
+        await triggerAutoSave(true, false);
+      };
+    }
+
+    const refreshAvatarPreview = () => {
+      const wrap = container.querySelector('#profileHeroAvatarWrap');
+      if (!wrap) return;
+      wrap.innerHTML = renderAvatarHtml({ ...user, avatar: avatarState }, 88, true);
     };
+
+    const avX = container.querySelector('#pfAvCropX');
+    const avY = container.querySelector('#pfAvCropY');
+    const avS = container.querySelector('#pfAvCropScale');
+    [avX, avY, avS].forEach((inp) => {
+      if (!inp) return;
+      inp.oninput = () => {
+        avatarState.posX = Number(avX.value);
+        avatarState.posY = Number(avY.value);
+        avatarState.scale = Number(avS.value);
+        container.querySelector('#pfAvCropXVal').textContent = `${avatarState.posX}%`;
+        container.querySelector('#pfAvCropYVal').textContent = `${avatarState.posY}%`;
+        container.querySelector('#pfAvCropScaleVal').textContent = `${avatarState.scale}%`;
+        refreshAvatarPreview();
+        triggerAutoSave(false, false);
+      };
+    });
+
+    const openAvatarCropper = (mediaUrl) => {
+      const isVid = /^data:video\//.test(mediaUrl || '');
+      const isG = /^data:image\/gif/.test(mediaUrl || '');
+      openMediaCropModal({
+        url: mediaUrl,
+        isVideo: isVid,
+        isGif: isG,
+        mode: 'avatar',
+        currentCrop: avatarState,
+        onConfirm: async (crop) => {
+          avatarState = {
+            url: crop.url,
+            posX: crop.posX,
+            posY: crop.posY,
+            scale: crop.scale,
+          };
+          if (avX) avX.value = crop.posX;
+          if (avY) avY.value = crop.posY;
+          if (avS) avS.value = crop.scale;
+          const xLbl = container.querySelector('#pfAvCropXVal');
+          const yLbl = container.querySelector('#pfAvCropYVal');
+          const sLbl = container.querySelector('#pfAvCropScaleVal');
+          if (xLbl) xLbl.textContent = `${crop.posX}%`;
+          if (yLbl) yLbl.textContent = `${crop.posY}%`;
+          if (sLbl) sLbl.textContent = `${crop.scale}%`;
+          refreshAvatarPreview();
+          await triggerAutoSave(true, true);
+        },
+      });
+    };
+
+    const avatarInput = container.querySelector('#profileAvatarInput');
+    if (avatarInput) {
+      avatarInput.onchange = async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          const rawUrl = await processAvatarOrBannerFile(file, 900);
+          openAvatarCropper(rawUrl);
+        } catch (err) {
+          api.toast?.(err.message);
+        }
+        e.target.value = '';
+      };
+    }
+
+    const avCropBtn = container.querySelector('#profileAvatarCropBtn');
+    if (avCropBtn) {
+      avCropBtn.onclick = () => {
+        if (avatarState.url) {
+          openAvatarCropper(avatarState.url);
+        } else {
+          avatarInput?.click();
+        }
+      };
+    }
+
+    const stState = container.querySelector('#pfStatusState');
+    if (stState) {
+      stState.onchange = () => {
+        triggerAutoSave(true, false);
+        refreshAvatarPreview();
+      };
+    }
+    const stText = container.querySelector('#pfStatusText');
+    if (stText) {
+      stText.oninput = () => triggerAutoSave(false, false);
+      stText.onblur = () => triggerAutoSave(true, false);
+    }
+    const bioText = container.querySelector('#pfBio');
+    if (bioText) {
+      bioText.oninput = () => triggerAutoSave(false, false);
+      bioText.onblur = () => triggerAutoSave(true, false);
+    }
+    const regSelect = container.querySelector('#pfRegion');
+    if (regSelect) {
+      regSelect.onchange = () => triggerAutoSave(true, false);
+    }
 
     container.querySelector('#profileEditForm').onsubmit = async (e) => {
       e.preventDefault();
-      try {
-        const res = await fetch('/api/accounts?action=update_profile', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', ...api.getAuthHeaders() },
-          body: JSON.stringify({
-            displayName: container.querySelector('#pfDisplayName').value.trim(),
-            username: container.querySelector('#pfUsername').value.trim(),
-            region: container.querySelector('#pfRegion').value,
-            bio: container.querySelector('#pfBio').value,
-            status: {
-              state: container.querySelector('#pfStatusState').value,
-              text: container.querySelector('#pfStatusText').value.trim(),
-            },
-            avatar: avatarData,
-            banner: bannerState,
-          }),
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Falha ao salvar perfil.');
-        ctx.onUserUpdated(data.user);
-        api.toast?.('Perfil atualizado com sucesso!');
-        mountProfileView(container, { ...ctx, user: data.user });
-      } catch (err) {
-        api.toast?.(err.message);
-      }
+      await triggerAutoSave(true, true);
     };
 
     container.querySelector('#pfSavePrivacyBtn').onclick = async () => {

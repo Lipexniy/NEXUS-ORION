@@ -81,7 +81,20 @@
     lastDiagnostics: null,
     lastProjectScan: null,
     health: { ok: false, configured: false, providers: {} },
-    auth: { required: false, authenticated: true, userAuthenticated: false, user: null, oauthProviders: {}, redirectUris: {} },
+    auth: (() => {
+      let savedUser = null;
+      try {
+        savedUser = JSON.parse(localStorage.getItem('nexus_saved_user') || 'null');
+      } catch {}
+      return {
+        required: false,
+        authenticated: true,
+        userAuthenticated: Boolean(savedUser),
+        user: savedUser,
+        oauthProviders: {},
+        redirectUris: {},
+      };
+    })(),
     bootPlayed: false,
     authLoaded: false,
     modelMatrix: [],
@@ -284,9 +297,15 @@
     syncCreatorPhotoUI();
   }
 
+  const USER_TOKEN_KEY = 'nexus_user_token';
+  const SAVED_USER_KEY = 'nexus_saved_user';
+  const LAST_IDENTIFIER_KEY = 'nexus_last_identifier';
+
   function syncCreatorPhotoUI() {
     const user = state.auth?.user || null;
-    const avatarSrc = state.creatorPhoto || (user?.avatar || '');
+    const rawAv = user?.avatar;
+    const userAvUrl = typeof rawAv === 'object' && rawAv !== null ? (rawAv.url || '') : (typeof rawAv === 'string' ? rawAv : '');
+    const avatarSrc = state.creatorPhoto || userAvUrl;
     const hasPhoto = Boolean(avatarSrc);
     if ($('bootCreatorAvatar')) {
       $('bootCreatorAvatar').hidden = !hasPhoto;
@@ -315,12 +334,17 @@
     const headers = {};
     const code = sessionStorage.getItem(ACCESS_KEY);
     if (code) headers['X-Nexus-Access-Code'] = code;
+    const userToken = localStorage.getItem(USER_TOKEN_KEY);
+    if (userToken) headers['Authorization'] = `Bearer ${userToken}`;
     return headers;
   }
 
   function handleUserUpdated(user) {
     state.auth.user = user || null;
     state.auth.userAuthenticated = Boolean(user);
+    if (user) {
+      try { localStorage.setItem(SAVED_USER_KEY, JSON.stringify(user)); } catch {}
+    }
     syncCreatorPhotoUI();
     refreshAccountUiShell();
   }
@@ -351,14 +375,23 @@
       await checkAuth();
       await checkHealth();
     },
-    async loginLocal({ identifier, password, creatorPasscode }) {
+    async loginLocal({ identifier, password, creatorPasscode, phoneCode1, phoneCode2 }) {
       const res = await fetch('/api/auth', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-        body: JSON.stringify({ action: 'login', identifier, password, creatorPasscode }),
+        body: JSON.stringify({ action: 'login', identifier, password, creatorPasscode, phoneCode1, phoneCode2 }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Falha no login.');
+      if (data.token) {
+        try { localStorage.setItem(USER_TOKEN_KEY, data.token); } catch {}
+      }
+      if (identifier) {
+        try { localStorage.setItem(LAST_IDENTIFIER_KEY, identifier); } catch {}
+      }
+      if (data.user) {
+        try { localStorage.setItem(SAVED_USER_KEY, JSON.stringify(data.user)); } catch {}
+      }
       await checkAuth();
       await checkHealth();
     },
@@ -370,6 +403,15 @@
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Falha ao criar conta.');
+      if (data.token) {
+        try { localStorage.setItem(USER_TOKEN_KEY, data.token); } catch {}
+      }
+      if (username || email) {
+        try { localStorage.setItem(LAST_IDENTIFIER_KEY, username || email); } catch {}
+      }
+      if (data.user) {
+        try { localStorage.setItem(SAVED_USER_KEY, JSON.stringify(data.user)); } catch {}
+      }
       if (data.creatorNotice) showToast(data.creatorNotice);
       await checkAuth();
       await checkHealth();
@@ -382,6 +424,12 @@
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Falha no onboarding.');
+      if (data.token) {
+        try { localStorage.setItem(USER_TOKEN_KEY, data.token); } catch {}
+      }
+      if (data.user) {
+        try { localStorage.setItem(SAVED_USER_KEY, JSON.stringify(data.user)); } catch {}
+      }
       await checkAuth();
     },
     startOAuthPopup,
@@ -412,6 +460,10 @@
           headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
           body: JSON.stringify({ action: 'logout_user' }),
         }).catch(() => {});
+        try {
+          localStorage.removeItem(USER_TOKEN_KEY);
+          localStorage.removeItem(SAVED_USER_KEY);
+        } catch {}
         state.bootPlayed = false;
         showToast('Você saiu da sua conta.');
         await checkAuth();
@@ -443,6 +495,9 @@
         oauthProviders: data.oauthProviders || {},
         redirectUris: data.redirectUris || {},
       };
+      if (data.user) {
+        try { localStorage.setItem(SAVED_USER_KEY, JSON.stringify(data.user)); } catch {}
+      }
       state.authLoaded = true;
       syncCreatorPhotoUI();
       refreshAccountUiShell();

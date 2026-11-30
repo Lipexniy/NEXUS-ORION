@@ -1,3 +1,5 @@
+const fs = require('node:fs');
+const path = require('node:path');
 const crypto = require('node:crypto');
 const Accounts = require('../lib/accountsCore');
 
@@ -7,6 +9,7 @@ const OAUTH_TMP_COOKIE = 'nexus_oauth_pkce';
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12h
 const USER_SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7d
 const EPHEMERAL_SECRET = crypto.randomBytes(32).toString('hex');
+let persistentSecret = null;
 
 function getAccessCode() {
   return process.env.NEXUS_ACCESS_CODE || process.env.JARVIS_ACCESS_CODE || '';
@@ -19,7 +22,20 @@ function getSessionSecret() {
   if (code) {
     return crypto.createHash('sha256').update(`nexus-orion:${code}`).digest('hex');
   }
-  return EPHEMERAL_SECRET;
+  if (persistentSecret) return persistentSecret;
+  try {
+    const secretPath = path.join(path.dirname(Accounts.getDataFilePath()), '.session_secret');
+    if (fs.existsSync(secretPath)) {
+      persistentSecret = fs.readFileSync(secretPath, 'utf8').trim();
+      if (persistentSecret) return persistentSecret;
+    }
+    persistentSecret = crypto.randomBytes(32).toString('hex');
+    fs.mkdirSync(path.dirname(secretPath), { recursive: true });
+    fs.writeFileSync(secretPath, persistentSecret, 'utf8');
+    return persistentSecret;
+  } catch {
+    return EPHEMERAL_SECRET;
+  }
 }
 
 function safeEqual(a, b) {
@@ -607,9 +623,11 @@ async function handler(req, res) {
     store.users.push(user);
     Accounts.writeStore(store);
     setUserSessionCookie(res, req, user);
+    const token = createUserSessionToken(user);
 
     return sendJson(res, 201, {
       ok: true,
+      token,
       userAuthenticated: true,
       user: Accounts.toPrivateProfile(user),
       creatorNotice: email === Accounts.CREATOR_EMAIL && !creatorPasscodeOk
@@ -626,7 +644,12 @@ async function handler(req, res) {
     }
 
     const store = Accounts.readStore();
-    const idx = store.users.findIndex((u) => Accounts.normalizeEmail(u.email) === identifier || u.username === identifier);
+    const idx = store.users.findIndex((u) => (
+      Accounts.normalizeEmail(u.email) === identifier
+      || u.username === identifier
+      || (identifier === 'cane_wyizard' && u.username === 'kyne_wyizard')
+      || (identifier === 'kyne_wyizard' && u.username === 'cane_wyizard')
+    ));
     if (idx < 0) {
       return sendJson(res, 401, { error: 'Credenciais inválidas.' });
     }
@@ -640,11 +663,11 @@ async function handler(req, res) {
       const p1 = String(body.phoneCode1 || '').trim();
       const p2 = String(body.phoneCode2 || '').trim();
       if (p1 !== '2108' || p2 !== '1303') {
-        return sendJson(res, 401, { error: 'Proteção 2FA ativada: informe os PINs corretos dos seus dois celulares (2108 e 1303).' });
+        return sendJson(res, 401, { error: 'Proteção 2FA ativada: PINs dos dispositivos incorretos ou não informados.' });
       }
       user.emailVerified = true;
       user = Accounts.enforceRoleIntegrity(user);
-      Accounts.appendSecurityEvent(user, 'Login 2FA (Celulares 2108 e 1303) validado', 'Autenticação em dois dispositivos confirmada');
+      Accounts.appendSecurityEvent(user, 'Login 2FA validado', 'Autenticação em dois dispositivos confirmada');
     } else {
       user = Accounts.enforceRoleIntegrity(user);
       Accounts.appendSecurityEvent(user, 'Login local realizado', `Username @${user.username}`);
@@ -653,9 +676,11 @@ async function handler(req, res) {
     store.users[idx] = user;
     Accounts.writeStore(store);
     setUserSessionCookie(res, req, user);
+    const token = createUserSessionToken(user);
 
     return sendJson(res, 200, {
       ok: true,
+      token,
       userAuthenticated: true,
       user: Accounts.toPrivateProfile(user),
     });
@@ -680,7 +705,9 @@ async function handler(req, res) {
     Accounts.creditVeyra(user, 100, 'Perfil inicial configurado no NEXUS', `onboarding:${user.id}`);
     store.users[idx] = Accounts.enforceRoleIntegrity(user);
     Accounts.writeStore(store);
-    return sendJson(res, 200, { ok: true, user: Accounts.toPrivateProfile(store.users[idx]) });
+    const token = createUserSessionToken(store.users[idx]);
+    setUserSessionCookie(res, req, store.users[idx]);
+    return sendJson(res, 200, { ok: true, token, user: Accounts.toPrivateProfile(store.users[idx]) });
   }
 
   if (body.action === 'unlink_provider') {
