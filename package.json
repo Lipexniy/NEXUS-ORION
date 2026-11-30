@@ -1,0 +1,21 @@
+{
+  "name": "nexus-orion",
+  "version": "1.0.0",
+  "private": true,
+  "description": "NEXUS-ORION: assistente pessoal para Roblox Studio, Luau e criação multimídia.",
+  "main": "server.js",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "test": "node --test lib/orionCore.test.js lib/stateObserver.test.js lib/apiChat.test.js lib/nexusTelemetry.test.js lib/accountsCore.test.js",
+    "build": "node --check server.js && node --check api/auth.js && node --check api/accounts.js && node --check api/chat.js && node --check api/system.js && node --check api/maps.js && node --check api/science.js && node --check lib/orionCore.js && node --check lib/stateObserver.js && node --check lib/nexusTelemetry.js && node --check lib/accountsCore.js && node --check modules/earthGlobe.js && node --check modules/minePc.js && node --check modules/accountsUi.js && node --check modules/skills.js && node --check modules/systemManager.js && node --check modules/mapsView.js && node --check modules/solarSystem.js && node --check modules/mahoraga.js && node --check modules/nexusExtras.js && node --check app.js",
+    "lint": "node --check server.js && node --check api/auth.js && node --check api/accounts.js && node --check api/chat.js && node --check api/system.js && node --check api/maps.js && node --check api/science.js && node --check lib/orionCore.js && node --check lib/stateObserver.js && node --check lib/nexusTelemetry.js && node --check lib/accountsCore.js && node --check modules/earthGlobe.js && node --check modules/minePc.js && node --check modules/accountsUi.js && node --check modules/skills.js && node --check modules/systemManager.js && node --check modules/mapsView.js && node --check modules/solarSystem.js && node --check modules/mahoraga.js && node --check modules/nexusExtras.js && node --check app.js"
+  },
+  "dependencies": {
+    "@google/genai": "^3.6.1",
+    "express": "^4.21.2",
+    "three": "^0.187.0",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2"
+  }
+}

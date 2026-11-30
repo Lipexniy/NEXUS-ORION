@@ -3,44 +3,952 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#050b16">
+  <meta name="theme-color" content="#030812">
   <meta name="description" content="NEXUS-ORION: assistente pessoal para Roblox Studio, Luau e criação multimídia.">
+  <meta property="og:title" content="NEXUS-ORION — Assistente Roblox">
+  <meta property="og:description" content="NEXUS-ORION: assistente pessoal para Roblox Studio, Luau e criação multimídia.">
   <meta name="color-scheme" content="dark">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css">
   <title>NEXUS-ORION — Assistente Roblox</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/vendor/three/three.module.js"
+      }
+    }
+  </script>
 </head>
-<body>
-  <div class="app-shell">
-    <div class="scrim" id="scrim"></div>
-    <aside class="sidebar" id="sidebar" aria-label="Navegação">
-      <div class="brand-row"><a class="brand" href="/" aria-label="NEXUS-ORION início"><span class="brand-mark">N</span><span><b>NEXUS-ORION</b><small>ROBLOX · AI ASSISTANT</small></span></a><button class="icon-btn mobile-only" id="closeSidebar" aria-label="Fechar menu">×</button></div>
-      <button class="new-chat" id="newChat">＋ <span>Nova conversa</span></button>
-      <label class="history-search"><span>⌕</span><input id="historySearch" type="search" placeholder="Buscar conversas" aria-label="Buscar conversas"></label>
-      <div class="side-label">SUAS CONVERSAS <span id="conversationCount">0</span></div>
-      <div class="conversation-list" id="conversationList"></div>
-      <div class="sidebar-bottom">
-        <button class="side-action" id="memoryButton">◈ <span>Memória</span></button>
-        <button class="side-action" id="screenButton">▣ <span>Visão de tela</span><i class="state-dot" id="screenDot"></i></button>
-        <button class="side-action" id="settingsTop">⚙ <span>Configurações</span></button>
-        <div class="side-foot"><span class="status-led"></span> Histórico armazenado neste navegador.</div>
+<body data-density="padrao" data-system-status="idle" data-pulsing="false">
+  <!-- Auth Gate (enforced before entrance animation when user session is absent or NEXUS_ACCESS_CODE is locked) -->
+  <div id="authGate" class="auth-gate" hidden></div>
+
+  <!-- First-Time Onboarding Modal -->
+  <div id="onboardingGate" class="auth-gate" hidden></div>
+
+  <!-- Boot Cinema Overlay (3D Canvas + Creator Reveal, runs after authentication) -->
+  <div id="cinemaBoot" class="cinema-boot" hidden>
+    <canvas id="cinemaBootCanvas" class="cinema-boot-canvas" aria-hidden="true"></canvas>
+    <div class="boot-stage">
+      <div class="boot-core">
+        <div class="boot-ring"></div>
+        <div class="boot-ring r2"></div>
+        <div class="boot-ring r3"></div>
+        <span>N</span>
       </div>
-    </aside>
-    <main class="main">
-      <header class="topbar"><button class="icon-btn mobile-only" id="menuButton" aria-label="Abrir menu">☰</button><div class="top-title"><span class="status-led"></span><span>NEXUS-ORION <small>ASSISTENTE PESSOAL</small></span></div><div class="top-actions"><span class="ai-status" id="aiStatus">Verificando serviço…</span><button class="icon-btn desktop-only" id="screenTop" aria-label="Visão de tela">▣</button><button class="icon-btn desktop-only" id="settingsTop2" aria-label="Configurações">⚙</button></div></header>
-      <section class="content">
-        <section class="welcome" id="welcomePanel"><div class="hero"><div class="orb" aria-hidden="true"><div class="orb-ring"></div><div class="orb-ring ring-two"></div><div class="orb-core">N</div></div><div class="hero-copy"><p class="eyebrow">SISTEMA PESSOAL · ROBLOX</p><h1>Olá. Qual é a missão?</h1><p>Vamos transformar suas ideias em sistemas, efeitos e experiências no Roblox Studio.</p><div class="hero-status"><span></span> Pronto para ajudar</div></div></div>
-          <div class="welcome-heading"><span>ATALHOS DE CRIAÇÃO</span><small>Escolha uma especialidade ou escreva sua ideia</small></div><div class="quick-grid"><button class="quick-card" data-prompt="Ajude-me a criar um sistema em Luau para Roblox. Explique a hierarquia no Explorer, o tipo de script, dependências e forneça código funcional e seguro."><span class="quick-icon">&lt;/&gt;</span><b>Luau & scripts</b><small>Arquitetura e debugging</small></button><button class="quick-card" data-prompt="Ajude-me a planejar um efeito visual (VFX) no Roblox Studio. Inclua hierarquia, Attachments, ParticleEmitters, Beam ou Trail, propriedades e otimização."><span class="quick-icon">✧</span><b>VFX</b><small>Partículas e efeitos</small></button><button class="quick-card" data-prompt="Planeje uma animação R6 ou R15 para Roblox com poses, transições, timing e como integrá-la ao jogo."><span class="quick-icon">↗</span><b>Animações R6/R15</b><small>Movimento e personagens</small></button><button class="quick-card" data-prompt="Ajude-me a planejar um modelo para Roblox Studio, incluindo estrutura, dimensões, materiais, organização e otimização."><span class="quick-icon">⬡</span><b>Modelagem</b><small>Peças e organização</small></button></div><div class="welcome-note"><span>◈</span><p>Ao fornecer scripts, o NEXUS-ORION explica o tipo e local exato no Explorer, dependências e cuidados de segurança cliente-servidor.</p></div>
-        </section>
-        <section class="chat-view" id="chatPanel" hidden><div class="chat-heading"><div><p class="eyebrow">ÁREA DE COMANDO</p><h1 id="chatTitle">Conversa</h1></div><button class="text-link" id="deleteConversation">Apagar conversa</button></div><div class="messages" id="messages" aria-live="polite"></div></section>
+      <div class="boot-creator-card">
+        <div class="boot-avatar-frame" id="bootCreatorAvatarWrap">
+          <img id="bootCreatorAvatar" alt="Foto do criador do NEXUS" hidden>
+          <span id="bootCreatorEmpty" class="boot-avatar-empty" title="Cadastre sua foto em Configurações">SEM FOTO</span>
+        </div>
+        <div class="boot-creator-meta">
+          <p class="boot-greeting" id="bootGreeting">Olá, criador do NEXUS.</p>
+          <p class="boot-nick" id="bootNickLine">Discord: <strong>Lipex_ttrem7</strong></p>
+        </div>
+      </div>
+      <p class="boot-motto">“O silêncio calcula. O sistema executa.”</p>
+      <p class="boot-label" id="bootPhaseLabel">INICIALIZANDO NEXUS GLOBAL · BACKBONE ÓPTICO</p>
+      <button class="secondary-btn boot-skip-btn" id="skipCinemaBoot" type="button">Pular abertura</button>
+    </div>
+  </div>
+
+  <!-- Full-Screen Mine PC Immersive Overlay -->
+  <div id="minePcOverlay" class="mine-pc-overlay" hidden></div>
+
+  <div class="app-shell" id="appShell">
+    <div class="scrim" id="scrim"></div>
+
+    <!-- Unified Left Navigation Rail (PC & Mobile use same composition) -->
+    <aside class="sidebar" id="sidebar" aria-label="Navegação principal">
+      <div class="brand-row">
+        <button class="brand" id="brandHomeBtn" type="button" aria-label="Ir para Central Principal">
+          <span class="brand-mark">N</span>
+          <span>
+            <b>NEXUS</b>
+            <small>ORION · GLOBAL CORE</small>
+          </span>
+        </button>
+        <button class="rail-expand-btn" id="sidebarExpandBtn" type="button" aria-label="Expandir menu lateral" title="Expandir / Recolher menu">☰</button>
+      </div>
+
+      <button class="new-chat" id="newChat" type="button">＋ <span>Nova conversa</span></button>
+
+      <nav class="main-nav" aria-label="Módulos do sistema">
+        <button class="nav-item active" data-nav="central" type="button"><span class="nav-ico">◈</span><span>Central Principal</span></button>
+        <button class="nav-item" data-nav="chat" type="button"><span class="nav-ico">◫</span><span>Chat</span></button>
+        <button class="nav-item" data-nav="mine-pc" type="button"><span class="nav-ico">⌘</span><span>Mine PC</span></button>
+        <button class="nav-item" data-nav="profile" type="button"><span class="nav-ico">☻</span><span>Perfil</span></button>
+        <button class="nav-item" data-nav="leaderboard" type="button"><span class="nav-ico">★</span><span>Classificação</span></button>
+        <button class="nav-item" data-nav="olho" type="button"><span class="nav-ico">◎</span><span>Visão</span><i class="state-dot" id="olhoNavDot"></i></button>
+        <button class="nav-item" data-nav="projects" type="button"><span class="nav-ico">⬡</span><span>Projetos</span></button>
+        <div class="nav-group-label">SISTEMAS &amp; MAIS</div>
+        <button class="nav-item" data-nav="integrations" type="button"><span class="nav-ico">⊞</span><span>Integrações</span></button>
+        <button class="nav-item" data-nav="solar" type="button"><span class="nav-ico">☼</span><span>Sistema Solar 3D</span></button>
+        <button class="nav-item" data-nav="maps" type="button"><span class="nav-ico">⌖</span><span>Google Maps</span></button>
+        <button class="nav-item" data-nav="earth-live" type="button"><span class="nav-ico">◉</span><span>Terra ao Vivo</span></button>
+        <button class="nav-item" data-nav="screen" type="button"><span class="nav-ico">▣</span><span>Visão de Tela</span><i class="state-dot" id="screenDot"></i></button>
+        <button class="nav-item" data-nav="neural" type="button"><span class="nav-ico">❖</span><span>Rede Neural</span></button>
+        <button class="nav-item" data-nav="memory" type="button"><span class="nav-ico">◇</span><span>Memória</span></button>
+        <button class="nav-item" data-nav="missions" type="button"><span class="nav-ico">✓</span><span>Missões</span></button>
+        <button class="nav-item" data-nav="references" type="button"><span class="nav-ico">▤</span><span>Referências</span></button>
+        <button class="nav-item" data-nav="skills" type="button"><span class="nav-ico">✦</span><span>Skills (18+5)</span></button>
+        <button class="nav-item" data-nav="system" type="button"><span class="nav-ico">⚙</span><span>System Manager</span></button>
+        <button class="nav-item" data-nav="settings" type="button"><span class="nav-ico">☰</span><span>Configurações</span></button>
+        <button class="nav-item" data-nav="about" type="button"><span class="nav-ico">ⓘ</span><span>Sobre</span></button>
+      </nav>
+
+      <div class="side-label">CONVERSAS <span id="conversationCount">0</span></div>
+      <label class="history-search"><span>⌕</span><input id="historySearch" type="search" placeholder="Buscar conversas" aria-label="Buscar conversas"></label>
+      <div class="conversation-list" id="conversationList"></div>
+
+      <!-- NEXUS Bottom Rail Card (NEXUS SCORE + Vision Motto) -->
+      <section class="nexus-score-box" id="hudScoreBox" aria-label="Nexus Score real">
+        <div class="score-head">
+          <span>NEXUS SCORE</span>
+          <strong class="tabular-nums" id="scoreRatioText">Indisponível</strong>
+        </div>
+        <p class="score-motto">Conectando você ao futuro.</p>
+        <div class="score-metrics tabular-nums">
+          <div><span>Missões</span><b id="scoreMissions">0</b></div>
+          <div><span>Checks</span><b id="scoreChecks">0</b></div>
+          <div><span>Erros</span><b id="scoreErrors">0</b></div>
+          <div><span>Sessão</span><b id="scoreUptime">00:00</b></div>
+        </div>
       </section>
-      <footer class="composer-area"><div id="shareBanner" class="share-banner" hidden><span class="record-dot"></span> Compartilhamento ativo — nada será capturado sem você pedir.<button id="stopShare" type="button">Parar agora</button></div><div class="composer"><div class="attach-wrap"><button class="attach-btn" id="attachButton" type="button" aria-label="Anexar arquivo" title="Anexar imagem ou vídeo">＋</button><div class="attach-menu" id="attachMenu" hidden><button id="imageAction">▧ Enviar imagem</button><button id="videoAction">▷ Extrair quadros de vídeo</button><button id="captureAction">▣ Capturar tela compartilhada</button></div><input id="imageInput" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden><input id="videoInput" type="file" accept="video/mp4,video/webm,video/quicktime" hidden></div><div class="compose-main"><div class="attachment-preview" id="attachmentPreview" hidden></div><textarea id="messageInput" rows="1" maxlength="12000" placeholder="Descreva o que vamos criar…"></textarea><div class="compose-foot"><span>ENTER envia · SHIFT + ENTER quebra linha</span><span id="charCount">0 / 12000</span></div></div><button class="send-btn" id="sendButton" type="button" aria-label="Enviar">➤</button><button class="send-btn stop-btn" id="stopButton" type="button" aria-label="Interromper resposta" hidden>■</button></div><div class="composer-bottom"><span>Confira scripts antes de usar em seu jogo.</span><button id="eyeToggle" class="eye-toggle" type="button" aria-pressed="false"><span>◉</span> OLHO <i id="eyeState">DESATIVADO</i></button></div></footer>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main">
+      <!-- Case A Google Maps Quota Banner (hidden by default) -->
+      <div id="gmpQuotaBanner" class="gmp-quota-banner" role="alert" hidden>
+        <div class="gmp-quota-text">
+          <strong>Uso da API do Google Maps Platform:</strong> A cota diária de demonstração desta chave foi excedida. <a href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors" target="_blank" rel="noopener noreferrer">Saiba mais</a>
+        </div>
+        <button id="gmpQuotaDismiss" class="icon-btn-sm" type="button" aria-label="Fechar aviso de cota">×</button>
+      </div>
+
+      <header class="topbar">
+        <div class="top-left">
+          <div class="top-title">
+            <span class="status-led" id="globalLed"></span>
+            <span id="topViewTitle">CENTRAL PRINCIPAL</span>
+          </div>
+          <div class="profile-select-wrap">
+            <select id="workspaceProfileSelect" aria-label="Perfil de Workspace">
+              <option value="central">Perfil: Central</option>
+              <option value="roblox">Perfil: Roblox</option>
+              <option value="programacao">Perfil: Programação</option>
+              <option value="estudos">Perfil: Estudos</option>
+              <option value="projetos">Perfil: Projetos</option>
+            </select>
+          </div>
+        </div>
+
+        <button class="cmd-trigger cmd-center-search" id="cmdMatrixTop" type="button" title="Pesquisar no Nexus (Ctrl + K ou /)">
+          <span class="cmd-ico">⌕</span>
+          <span class="cmd-text">Pesquisar no Nexus...</span>
+          <kbd>Ctrl + K</kbd>
+        </button>
+
+        <div class="top-actions">
+          <button class="hud-latency tabular-nums" id="mahoragaTopBtn" type="button" title="Abrir MAHORAGA / Telemetria Real de Rede">
+            <span id="hudLatencyBadge">⚡ Indisponível</span>
+            <span class="mahoraga-tag">MAHORAGA</span>
+          </button>
+          <span class="ai-status" id="aiStatus">Verificando…</span>
+          <button class="icon-btn" id="voiceGlobalToggle" type="button" title="Voz de resposta (TTS)" aria-pressed="false" aria-label="Alternar voz de resposta">◎</button>
+          <button class="icon-btn" id="signalsTopBtn" type="button" title="Signal Center" aria-label="Signal Center">🔔<span class="notif-count" id="notifCount" hidden>0</span></button>
+          <button class="icon-btn" id="settingsTop2" type="button" title="Configurações" aria-label="Configurações">⚙</button>
+          <div id="topbarAccountMount" class="topbar-account-mount"></div>
+        </div>
+      </header>
+
+      <!-- VIEW 1: CENTRAL PRINCIPAL (Reference Composition + Video 1 NEXUS GLOBAL) -->
+      <section class="view-pane active" id="view-central">
+        <div class="nexus-global-shell">
+          <header class="global-title-header">
+            <div class="global-title-mark" aria-hidden="true">▲</div>
+            <h1>NEXUS GLOBAL</h1>
+            <p class="global-subtitle">GLOBAL OPTICAL BACKBONE · Visualização de rede</p>
+          </header>
+
+          <!-- Full-Stage 3D Globe + Framed Corner HUD (PC & Mobile unified) -->
+          <div class="central-global-stage" id="centralGlobalStage">
+            <div class="globe-wrap globe-global-wrap" id="globeWrap">
+              <canvas id="earthGlobe" data-testid="earth-globe" aria-label="Globo NEXUS GLOBAL interativo 3D com malha óptica"></canvas>
+
+              <!-- Video 1 style floating hub readout tooltip -->
+              <div class="globe-hub-tooltip" id="globeHubTooltip">
+                <div class="hub-tip-head">
+                  <strong id="hubTipName">São Paulo</strong>
+                  <span id="hubTipCode" class="tabular-nums">BR-GRU</span>
+                </div>
+                <div class="hub-tip-meta">
+                  <span id="hubTipRegion">América do Sul</span> · <span id="hubTipCap" class="tabular-nums">48 Tbps (Demo)</span>
+                </div>
+              </div>
+
+              <!-- Video 1 Floating Cable/Outage Inspector Card -->
+              <aside class="globe-inspector-card" id="globeOutageCard" hidden>
+                <div class="insp-head">
+                  <div class="insp-route-tag">
+                    <span class="insp-corridor-dot" id="inspStatusDot"></span>
+                    <span id="inspRouteEndpoints" class="tabular-nums">EU-MRS → SG-SIN</span>
+                  </div>
+                  <button class="icon-btn-xs" id="closeInspectorBtn" type="button" aria-label="Fechar detalhes do cabo">×</button>
+                </div>
+                <div class="insp-map-preview" id="inspSvgWrap" aria-hidden="true"></div>
+                <div class="insp-title-row">
+                  <strong id="inspCableName">SeaMeWe-5</strong>
+                  <span class="demo-pill" id="inspStatusPill">CORTE · DEMO</span>
+                </div>
+                <div class="insp-metrics-grid tabular-nums">
+                  <div><small>EXTENSÃO</small><b id="inspKm">19,036 km</b></div>
+                  <div><small>CAPACIDADE</small><b id="inspTbps">93.2 Tbps</b></div>
+                  <div><small>IMPACTO</small><b id="inspMs">+37 ms</b></div>
+                </div>
+                <button class="insp-repair-btn" id="repairCableBtn" type="button">✦ Reparar Cabo</button>
+              </aside>
+            </div>
+
+            <div class="stage-hud-grid">
+              <div class="telemetry-col telemetry-col-left">
+                <article class="telemetry-glass-card tcard-routes">
+                  <div class="tcard-head">
+                    <span class="tcard-dot green"></span>
+                    <span class="tcard-title">ROTAS ATIVAS</span>
+                    <span class="demo-pill">DEMO</span>
+                  </div>
+                  <div class="tcard-metric-row">
+                    <strong class="tcard-val tabular-nums" id="cardRoutesVal">15</strong>
+                    <span class="tcard-delta tone-ok" id="cardRoutesDelta">+12%</span>
+                  </div>
+                  <svg class="sparkline-svg" id="sparkRoutes" viewBox="0 0 120 34" preserveAspectRatio="none" aria-hidden="true"></svg>
+                </article>
+
+                <article class="telemetry-glass-card tcard-node">
+                  <div class="tcard-head">
+                    <span class="tcard-dot cyan"></span>
+                    <span class="tcard-title">NÓ DE REDE</span>
+                    <span class="real-pill">REAL</span>
+                  </div>
+                  <div class="tcard-metric-row">
+                    <strong class="tcard-val tcard-val-status" id="cardNodeState">Verificando…</strong>
+                  </div>
+                  <div class="tcard-sub" id="cardNodeSub">MAHORAGA Edge</div>
+                  <svg class="sparkline-svg" id="sparkNode" viewBox="0 0 120 34" preserveAspectRatio="none" aria-hidden="true"></svg>
+                </article>
+              </div>
+
+              <div class="stage-center-spacer">
+                <div class="stage-top-strip">
+                  <div class="route-ticker-pill tabular-nums" id="stageRoutePill">
+                    <span class="route-dot"></span>
+                    <span id="stageRouteSummary">LON → SIN → TYO · BACKBONE ÓPTICO</span>
+                  </div>
+                  <div class="globe-zoom-controls" aria-label="Controles do globo">
+                    <button type="button" id="globeZoomInBtn" title="Aproximar globo" aria-label="Aproximar">+</button>
+                    <button type="button" id="globeZoomOutBtn" title="Afastar globo" aria-label="Afastar">−</button>
+                    <button type="button" id="globeResetBtn" title="Centralizar e girar" aria-label="Resetar visão">⟲</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="telemetry-col telemetry-col-right">
+                <article class="telemetry-glass-card tcard-traffic">
+                  <div class="tcard-head">
+                    <span class="tcard-dot blue"></span>
+                    <span class="tcard-title">TRÁFEGO GLOBAL</span>
+                    <span class="demo-pill">DEMO</span>
+                  </div>
+                  <div class="tcard-metric-row">
+                    <strong class="tcard-val tabular-nums" id="cardTrafficVal">892.4 GB/s</strong>
+                    <span class="tcard-delta tone-ok">+18%</span>
+                  </div>
+                  <svg class="sparkline-svg" id="sparkTraffic" viewBox="0 0 120 34" preserveAspectRatio="none" aria-hidden="true"></svg>
+                </article>
+
+                <article class="telemetry-glass-card tcard-latency">
+                  <div class="tcard-head">
+                    <span class="tcard-dot cyan"></span>
+                    <span class="tcard-title">LATÊNCIA</span>
+                    <span class="real-pill">REAL</span>
+                  </div>
+                  <div class="tcard-metric-row">
+                    <strong class="tcard-val tabular-nums" id="cardLatencyVal">-- ms</strong>
+                    <span class="tcard-delta tone-muted" id="cardLatencySub">/api/ping</span>
+                  </div>
+                  <svg class="sparkline-svg" id="sparkLatency" viewBox="0 0 120 34" preserveAspectRatio="none" aria-hidden="true"></svg>
+                </article>
+              </div>
+            </div>
+
+            <!-- Compact Video 1 Outage Simulation Strip (clearly marked Demonstration) -->
+            <div class="outage-sim-panel">
+              <div class="outage-sim-head">
+                <span>SIMULAÇÃO DE ROTA ÓPTICA</span>
+                <span class="demo-pill">DEMONSTRAÇÃO</span>
+                <strong class="tabular-nums" id="outageBadgeText">NOMINAL (DEMO)</strong>
+              </div>
+              <div class="outage-pills" id="outageScenarioList"></div>
+              <div class="outage-hops" id="outageHopsStrip"></div>
+            </div>
+          </div>
+
+          <!-- Central Bottom Dock + Preserved Agent & Status Widgets (NO Model/Effort selector here) -->
+          <div class="central-lower-grid">
+            <section class="holo-panel central-dock">
+              <div class="dock-head">
+                <div class="seg-tabs" role="tablist">
+                  <button class="seg-tab active" data-dock-tab="convs" type="button">Conversas</button>
+                  <button class="seg-tab" data-dock-tab="projs" type="button">Projetos</button>
+                  <button class="seg-tab" data-dock-tab="miss" type="button">Missões</button>
+                  <button class="seg-tab" data-dock-tab="recap" type="button">Session Recap</button>
+                </div>
+                <div class="dock-cta-group">
+                  <button class="primary-btn btn-xs" id="centralNewChat" type="button">＋ Nova Conversa</button>
+                  <button class="text-link" data-nav-jump="chat" type="button">Abrir Chat →</button>
+                </div>
+              </div>
+              <div class="dock-body" id="centralDockBody"></div>
+              <form class="quick-compose" id="centralQuickForm">
+                <input id="centralQuickInput" type="text" placeholder="Envie uma solicitação direta ao ORION CORE…" maxlength="2000">
+                <button class="primary-btn" type="submit">Enviar</button>
+              </form>
+            </section>
+
+            <aside class="central-right">
+              <section class="holo-panel" id="hudStatusPanel" aria-label="Status do Sistema">
+                <div class="panel-head-row">
+                  <h3>Status do Sistema</h3>
+                  <button class="text-link" data-nav-jump="system" type="button">System Manager</button>
+                </div>
+                <div class="wave-bars" id="systemWaveBars" aria-hidden="true">
+                  <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+                </div>
+                <div class="check-list compact">
+                  <div class="check-row"><span>Backend IA</span><strong id="rightAiState">Verificando…</strong></div>
+                  <div class="check-row"><span>Proteção</span><strong id="rightAuthState">Acesso Local</strong></div>
+                  <div class="check-row"><span>Memória</span><strong id="rightMemState">0 itens</strong></div>
+                  <div class="check-row"><span>Sessão Ativa</span><strong class="tabular-nums" id="rightUptime">00:00</strong></div>
+                </div>
+              </section>
+
+              <section class="holo-panel" id="hudAgentsPanel" aria-label="Agentes Ativos">
+                <div class="panel-head-row">
+                  <h3>Agentes Ativos (9)</h3>
+                  <button class="text-link" data-nav-jump="skills" type="button">Skills →</button>
+                </div>
+                <div class="agent-list" id="rightAgentList"></div>
+              </section>
+
+              <section class="holo-panel" aria-label="Atalhos Rápidos">
+                <div class="panel-head-row">
+                  <h3>Atalhos Rápidos</h3>
+                </div>
+                <div class="quick-tool-grid" id="rightQuickTools"></div>
+              </section>
+
+              <section class="holo-panel" aria-label="Últimas Atividades">
+                <div class="panel-head-row">
+                  <h3>Últimas Atividades</h3>
+                </div>
+                <div class="activity-feed compact" id="rightActivityFeed"></div>
+              </section>
+            </aside>
+          </div>
+
+          <!-- Reference Image Footer Status Strip -->
+          <footer class="central-footer-strip">
+            <div class="footer-left-status">
+              <span class="tcard-dot green" id="footerConnDot"></span>
+              <span id="footerConnLabel">Conexão Estável</span>
+              <span class="footer-signal-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            </div>
+            <div class="footer-right-telemetry tabular-nums">
+              <span id="hudClock">--:--</span>
+              <span id="footerDate">--/--/----</span>
+              <span class="footer-sep">|</span>
+              <strong id="globeFpsLabel">-- FPS</strong>
+              <svg class="sparkline-mini" id="sparkFps" viewBox="0 0 64 20" preserveAspectRatio="none" aria-hidden="true"></svg>
+            </div>
+          </footer>
+        </div>
+      </section>
+
+      <!-- VIEW 2: CHAT MULTIAGENTE (Video 2 6-Column Model & Effort Matrix EXCLUSIVELY inside Chat) -->
+      <section class="view-pane" id="view-chat" hidden>
+        <div class="chat-view chat-clean-shell" id="chatViewRoot">
+          <canvas id="chatAtmosphereCanvas" class="chat-atmosphere-canvas" aria-hidden="true"></canvas>
+          <div class="chat-heading chat-modern-header">
+            <div class="chat-heading-left">
+              <button class="icon-btn-sm" id="openChatHistoryDrawer" type="button" aria-label="Abrir histórico de conversas">≡</button>
+              <div class="chat-title-group">
+                <h1 id="chatTitle">Nova conversa</h1>
+                <div class="chat-status-inline tabular-nums">
+                  <span class="chat-status-dot" aria-hidden="true"></span>
+                  <strong id="chatProcState">Pronto</strong>
+                  <span>·</span>
+                  <span id="chatMetaAgent">ORION CORE</span>
+                  <span id="chatTimer"></span>
+                </div>
+              </div>
+            </div>
+            <div class="chat-top-controls">
+              <button class="primary-btn btn-xs" id="chatNewConvBtn" type="button">＋ Nova</button>
+              <button class="secondary-btn btn-xs" id="chatEvolveMaxBtn" type="button" title="Evoluir Inteligência para Máximo">✦ MAX</button>
+              <button class="secondary-btn btn-xs" data-nav-back="central" type="button">← Voltar</button>
+            </div>
+          </div>
+
+          <div class="messages" id="messages" aria-live="polite">
+            <div class="chat-empty chat-empty-claude" id="chatEmptyState">
+              <div class="chat-welcome-badge">ORION CORE · MULTIAGENTE</div>
+              <h2 class="chat-welcome-title">Como posso acelerar sua missão hoje?</h2>
+              <p>Código Luau, scripts Blender <code>bpy</code>, auditoria netcode, análise visual OLHO ou personalização do seu perfil.</p>
+              <div class="quick-grid quick-grid-clean">
+                <button class="quick-card" data-prompt="NEXUS PRIME: Analise possíveis brechas de segurança no meu sistema de RemoteEvents, netcode e física no Roblox Studio, e forneça a blindagem com pensamento detalhado." type="button"><b>Brechas &amp; Exploits</b><small>Auditoria Netcode</small></button>
+                <button class="quick-card" data-prompt="NEXUS PRIME: Crie um script Python completo em Blender bpy para gerar um modelo sci-fi paramétrico com bmesh, materiais emissivos e exportação glTF para Roblox." type="button"><b>Blender 3D (bpy)</b><small>Geração Procedural</small></button>
+                <button class="quick-card" data-prompt="Ajude-me a criar um sistema em Luau avançado para Roblox com Metatables, tipagem estrita e validação server-side autoritativa." type="button"><b>Luau Avançado</b><small>Metatables &amp; POO</small></button>
+                <button class="quick-card" data-prompt="Mude minha bio para Arquiteto Roblox &amp; Sistemas NEXUS e mude meu status para online" type="button"><b>Personalizar Perfil</b><small>Linguagem natural + Prévia</small></button>
+              </div>
+            </div>
+          </div>
+
+          <footer class="composer-area">
+            <div id="shareBanner" class="share-banner" hidden>
+              <span class="record-dot"></span> Compartilhamento de tela ativo — capturas manuais.
+              <button id="stopShare" type="button">Parar agora</button>
+            </div>
+
+            <!-- Clean Modern AI Composer -->
+            <div class="clean-composer clean-composer-modern">
+              <div class="attachment-preview" id="attachmentPreview" hidden></div>
+
+              <!-- Video 2 Model & 6-Level Effort Matrix Popover (EXCLUSIVELY in Chat) -->
+              <div class="ai-power-popover effort-matrix-popover" id="aiPowerPopover" hidden>
+                <div class="popover-head video2-matrix-head">
+                  <div class="v2-head-col">
+                    <span class="effort-col-label">MODEL</span>
+                    <strong id="effortActiveModelName">Gemini 4 Hydrogen</strong>
+                  </div>
+                  <div class="v2-head-col v2-head-right">
+                    <span class="effort-col-label">EFFORT</span>
+                    <strong id="effortActiveName" class="effort-active-name">Padrão</strong>
+                  </div>
+                  <button class="icon-btn-sm" id="closePowerPopover" type="button" aria-label="Fechar seletor">×</button>
+                </div>
+
+                <div class="v2-matrix-shell">
+                  <div class="v2-effort-hdr-row" id="effortHeaderCols">
+                    <span class="v2-model-spacer"></span>
+                    <span>Padrão</span>
+                    <span>Baixo</span>
+                    <span>Médio</span>
+                    <span>Alto</span>
+                    <span>Extra alto</span>
+                    <span>Máximo</span>
+                  </div>
+                  <div class="v2-matrix-grid-wrap">
+                    <div id="effortDotGrid" class="v2-matrix-rows" role="grid" aria-label="Matriz de Modelo e Esforço"></div>
+                    <div id="effortOrbCursor" class="effort-orb-cursor" aria-hidden="true"></div>
+                  </div>
+                </div>
+                <p id="aiPowerDesc" class="popover-note"></p>
+                <select id="aiPowerMode" class="sr-hidden-select" aria-label="Modelo de IA">
+                  <option value="gemini-4-hydrogen" selected>Gemini 4 Hydrogen</option>
+                  <option value="gemini-4-neon">Gemini 4 Neon</option>
+                  <option value="gemini-4-carbon">Gemini 4 Carbon</option>
+                  <option value="gemini-3.1-flash-lite">Gemini 3.1 Flash Lite</option>
+                </select>
+              </div>
+
+              <!-- Input Row with self-growing textarea -->
+              <div class="composer-input-row">
+                <textarea id="messageInput" rows="1" maxlength="12000" placeholder="Pergunte qualquer coisa ou peça para personalizar seu perfil NEXUS…"></textarea>
+              </div>
+
+              <!-- Modern Actions Bar -->
+              <div class="composer-action-bar modern-action-bar">
+                <div class="composer-bar-left">
+                  <div class="attach-wrap">
+                    <button class="attach-btn plus-attach-btn" id="attachButton" type="button" aria-label="Menu de anexos" title="Anexar arquivo, Visão ou Data Archive">＋</button>
+                    <div class="attach-menu modern-attach-menu" id="attachMenu" hidden>
+                      <button id="imageAction" type="button">📁 Anexar arquivo / imagem</button>
+                      <button id="olhoMenuAction" type="button">◎ Visão / OLHO</button>
+                      <button id="archiveAction" type="button">📦 Data Archive</button>
+                      <button id="docAction" type="button">📄 Ler código / documento</button>
+                    </div>
+                    <input id="imageInput" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden>
+                    <input id="videoInput" type="file" accept="video/mp4,video/webm,video/quicktime" hidden>
+                    <input id="docInput" type="file" accept=".txt,.md,.json,.lua,.luau,.js,.ts,.html,.css,.csv" hidden>
+                  </div>
+
+                  <select id="agentSelect" class="compact-select" aria-label="Selecionar Agente">
+                    <option value="auto">Agente: Auto</option>
+                    <option value="nexus-prime">NEXUS PRIME</option>
+                    <option value="orion-core">ORION CORE</option>
+                    <option value="roblox-expert">ROBLOX EXPERT</option>
+                    <option value="coder">CODER</option>
+                    <option value="debugger">DEBUGGER</option>
+                    <option value="architect">ARCHITECT</option>
+                    <option value="reviewer">REVIEWER</option>
+                    <option value="researcher">RESEARCHER</option>
+                    <option value="planner">PLANNER</option>
+                  </select>
+
+                  <button class="modern-agent-model-chip" id="powerPopoverTrigger" type="button" title="Selecionar Modelo e Nível de Esforço">
+                    <span id="currentAgentChipLabel">G4 Hydrogen · Padrão</span> ▾
+                  </button>
+
+                  <label class="check-inline" id="webSearchWrap" hidden>
+                    <input type="checkbox" id="webSearchToggle"> Web
+                  </label>
+                </div>
+
+                <div class="composer-bar-right">
+                  <button class="icon-btn-ghost" id="micInputBtn" type="button" title="Entrada por voz" aria-label="Falar">🎙</button>
+                  <button class="send-btn modern-send-btn" id="sendButton" type="button" aria-label="Enviar mensagem">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg>
+                  </button>
+                  <button class="send-btn stop-btn modern-stop-btn" id="stopButton" type="button" aria-label="Interromper resposta" hidden>■</button>
+                </div>
+              </div>
+            </div>
+          </footer>
+        </div>
+      </section>
+
+      <!-- VIEW: MINE PC (Entry view that opens full-screen immersive cockpit) -->
+      <section class="view-pane" id="view-mine-pc" hidden></section>
+
+      <!-- VIEW: PERFIL (Discord-style account, banner crop, VEYRA, Verification, Creator Studio) -->
+      <section class="view-pane" id="view-profile" hidden></section>
+
+      <!-- VIEW: CLASSIFICAÇÃO (VEYRA Global & Regional Leaderboard) -->
+      <section class="view-pane" id="view-leaderboard" hidden></section>
+
+      <!-- VIEW 3: MEMÓRIA -->
+      <section class="view-pane" id="view-memory" hidden>
+        <div class="module-header">
+          <div>
+            <p class="eyebrow">MEMORY ENGINE · CONTROLE DO USUÁRIO</p>
+            <h1>Memória Persistente</h1>
+            <p class="module-sub">Organize preferências, projetos conhecidos, decisões de arquitetura e contexto técnico. Nada sensível é salvo automaticamente.</p>
+          </div>
+          <div class="module-actions">
+            <button class="secondary-btn" id="toggleMemoryEnabled" type="button">Memória: Ativa</button>
+            <button class="secondary-btn" data-nav-jump="central" type="button">Voltar à Central</button>
+          </div>
+        </div>
+        <div class="split-2">
+          <section class="holo-panel">
+            <h3>Adicionar ou Editar Memória</h3>
+            <label for="memoryCategory">Categoria</label>
+            <select id="memoryCategory">
+              <option>Preferências</option>
+              <option>Projetos</option>
+              <option>Contexto técnico</option>
+              <option>Decisões de arquitetura</option>
+              <option>Conhecimentos salvos</option>
+            </select>
+            <label for="memoryInput">Informação (máx. 500 caracteres)</label>
+            <textarea id="memoryInput" maxlength="500" rows="4" placeholder="Ex.: Meu jogo principal no Roblox usa R15 e combate server-authoritative."></textarea>
+            <div class="panel-actions">
+              <button class="primary-btn" id="addMemory" type="button">Salvar na Memória</button>
+              <button class="secondary-btn" id="syncMemoryServer" type="button">Sincronizar no Servidor</button>
+            </div>
+          </section>
+          <section class="holo-panel">
+            <div class="panel-head-row">
+              <h3>Registros (<span id="memCountLabel">0</span>)</h3>
+              <input id="memorySearch" type="search" placeholder="Pesquisar memórias…">
+            </div>
+            <div id="memoryList" class="memory-list"></div>
+          </section>
+        </div>
+      </section>
+
+      <!-- VIEW 4: VISÃO (OLHO) -->
+      <section class="view-pane" id="view-olho" hidden>
+        <div class="module-header">
+          <div>
+            <p class="eyebrow">VISÃO COMPUTACIONAL MULTIMODAL</p>
+            <h1>Visão · OLHO</h1>
+            <p class="module-sub">Envie fotografias, capturas de tela ou extraia quadros de vídeo localmente para análise real pela IA.</p>
+          </div>
+          <div class="module-actions">
+            <button class="primary-btn" id="olhoHubToggle" type="button">Ativar OLHO</button>
+            <button class="secondary-btn" data-nav-jump="screen" type="button">Visão de Tela</button>
+            <button class="secondary-btn" data-nav-back="central" type="button">← Voltar</button>
+          </div>
+        </div>
+        <div class="split-2">
+          <section class="holo-panel">
+            <h3>Entrada Visual</h3>
+            <p class="panel-note" id="olhoHubNotice">Quando o OLHO estiver desativado, nenhuma análise visual será iniciada.</p>
+            <div class="inline-btns">
+              <button class="primary-btn" id="olhoPickImage" type="button">Enviar Imagens</button>
+              <button class="secondary-btn" id="olhoPickVideo" type="button">Extrair Quadros de Vídeo</button>
+            </div>
+            <label for="olhoPrompt">O que você quer que o OLHO analise?</label>
+            <textarea id="olhoPrompt" rows="4" placeholder="Ex.: Identifique erros neste print do Explorer / Output do Roblox Studio."></textarea>
+            <button class="primary-btn" id="olhoAnalyzeBtn" type="button">Analisar no Chat Multimodal</button>
+          </section>
+          <section class="holo-panel">
+            <h3>Fila de Anexos Prontos (<span id="olhoQueueCount">0</span>/4)</h3>
+            <div id="olhoQueuePreview" class="olho-queue-grid"></div>
+          </section>
+        </div>
+      </section>
+
+      <!-- VIEW 5: VISÃO DE TELA -->
+      <section class="view-pane" id="view-screen" hidden>
+        <div class="module-header">
+          <div>
+            <p class="eyebrow">CAPTURA CONTROLADA PELO USUÁRIO</p>
+            <h1>Visão de Tela</h1>
+            <p class="module-sub">Compartilhamento sob demanda via navegador. Nenhuma captura é feita ou enviada sem sua ação explícita.</p>
+          </div>
+          <div class="module-actions">
+            <button class="secondary-btn" data-nav-jump="central" type="button">Voltar à Central</button>
+          </div>
+        </div>
+        <div class="split-2">
+          <section class="holo-panel">
+            <h3>Diagnóstico de Compatibilidade</h3>
+            <div id="screenCompatReport" class="check-list"></div>
+            <div class="panel-actions">
+              <button class="primary-btn" id="screenStartBtn" type="button">Iniciar Compartilhamento</button>
+              <button class="secondary-btn" id="screenCaptureBtn" type="button">Capturar Quadro Manual</button>
+              <button class="danger-btn" id="screenStopBtn" type="button">Encerrar Captura</button>
+            </div>
+            <div class="warn-box" id="screenAndroidFallback">
+              <strong>Alternativa para Android / Navegadores sem getDisplayMedia:</strong>
+              Tire um print no aparelho e envie manualmente para o OLHO analisar:
+              <button class="secondary-btn" id="screenManualUploadBtn" type="button" style="margin-top:8px">Enviar Captura de Tela Manual</button>
+            </div>
+          </section>
+          <section class="holo-panel">
+            <h3>Prévia Local da Tela</h3>
+            <p class="panel-note" id="screenStateText">Compartilhamento inativo.</p>
+            <video id="screenPreviewVideo" class="screen-video" autoplay muted playsinline hidden></video>
+            <div class="panel-note" style="margin-top:12px">
+              <strong>Roadmap APK Próprio:</strong> O acompanhamento contínuo em tempo real no Android será desenvolvido em etapa futura na versão nativa APK, sem simulação nesta versão web.
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- VIEW 6: PROJETOS -->
+      <section class="view-pane" id="view-projects" hidden>
+        <div class="module-header">
+          <div>
+            <p class="eyebrow">GESTÃO &amp; DIGITAL TWIN</p>
+            <h1>Projetos</h1>
+            <p class="module-sub">Organize seus projetos Roblox e de software. O projeto ativo pode ser enviado como contexto opcional ao Chat.</p>
+          </div>
+          <div class="module-actions">
+            <button class="secondary-btn" id="openScannerFromProj" type="button">Project Scanner</button>
+            <button class="secondary-btn" id="openPulseFromProj" type="button">Project Pulse</button>
+            <button class="secondary-btn" data-nav-jump="missions" type="button">Missões</button>
+            <button class="secondary-btn" data-nav-back="central" type="button">← Voltar</button>
+          </div>
+        </div>
+        <div class="split-2">
+          <section class="holo-panel">
+            <h3>Novo Projeto</h3>
+            <label>Nome do Projeto <input id="projNameInput" placeholder="Ex.: Anime Combat Simulator"></label>
+            <label>Plataforma / Stack
+              <select id="projStackInput">
+                <option>Roblox Studio / Luau</option>
+                <option>Web / Node.js</option>
+                <option>Python / Automação</option>
+                <option>Estudos / Pesquisa</option>
+              </select>
+            </label>
+            <label>Notas Técnicas <textarea id="projNotesInput" rows="4" placeholder="Mecânicas principais, arquitetura, dependências…"></textarea></label>
+            <button class="primary-btn" id="addProjectBtn" type="button">Criar Projeto</button>
+          </section>
+          <section class="holo-panel">
+            <h3>Projetos Cadastrados (<span id="projCountLabel">0</span>)</h3>
+            <div id="projectsList" class="list-stack"></div>
+          </section>
+        </div>
+      </section>
+
+      <!-- VIEW 7: MISSÕES -->
+      <section class="view-pane" id="view-missions" hidden>
+        <div class="module-header">
+          <div>
+            <p class="eyebrow">MISSION MODE · DECOMPOSIÇÃO DE TAREFAS</p>
+            <h1>Missões</h1>
+            <p class="module-sub">Divida tarefas complexas em etapas claras, atribua agentes responsáveis e acompanhe progresso real.</p>
+          </div>
+          <div class="module-actions">
+            <button class="secondary-btn" data-nav-jump="central" type="button">Voltar à Central</button>
+          </div>
+        </div>
+        <div class="split-2">
+          <section class="holo-panel">
+            <h3>Nova Missão</h3>
+            <label>Objetivo da Missão <input id="missTitleInput" placeholder="Ex.: Criar sistema de inventário seguro"></label>
+            <div class="form-grid">
+              <label>Agente Responsável
+                <select id="missAgentInput">
+                  <option value="roblox-expert">ROBLOX EXPERT</option>
+                  <option value="coder">CODER</option>
+                  <option value="architect">ARCHITECT</option>
+                  <option value="debugger">DEBUGGER</option>
+                  <option value="planner">PLANNER</option>
+                  <option value="reviewer">REVIEWER</option>
+                </select>
+              </label>
+              <label>Projeto Vinculado
+                <select id="missProjectInput"><option value="">Geral</option></select>
+              </label>
+            </div>
+            <label>Etapas (uma por linha)
+              <textarea id="missStepsInput" rows="5" placeholder="Definir estrutura no ReplicatedStorage&#10;Criar módulo servidor com validação&#10;Testar no Roblox Studio"></textarea>
+            </label>
+            <div class="panel-actions">
+              <button class="primary-btn" id="addMissionBtn" type="button">Criar Missão</button>
+              <button class="secondary-btn" id="planMissionAiBtn" type="button">Gerar Plano via PLANNER</button>
+            </div>
+          </section>
+          <section class="holo-panel">
+            <h3>Missões em Acompanhamento (<span id="missCountLabel">0</span>)</h3>
+            <div id="missionsList" class="list-stack"></div>
+          </section>
+        </div>
+      </section>
+
+      <!-- VIEW 8: SKILLS (27 FERRAMENTAS) -->
+      <section class="view-pane" id="view-skills" hidden></section>
+
+      <!-- VIEW 9: SYSTEM MANAGER -->
+      <section class="view-pane" id="view-system" hidden></section>
+
+      <!-- VIEW 10: TERRA AO VIVO & MAHORAGA -->
+      <section class="view-pane" id="view-earth-live" hidden></section>
+
+      <!-- VIEW 11: SISTEMA SOLAR 3D (Módulo independente preservado) -->
+      <section class="view-pane" id="view-solar" hidden></section>
+
+      <!-- VIEW 12: GOOGLE MAPS PLATFORM -->
+      <section class="view-pane" id="view-maps" hidden></section>
+
+      <!-- VIEW 13: REDE NEURAL & MATRIZ -->
+      <section class="view-pane" id="view-neural" hidden></section>
+
+      <!-- VIEW 14: BIBLIOTECA DE REFERÊNCIAS -->
+      <section class="view-pane" id="view-references" hidden></section>
+
+      <!-- VIEW 14B: INTEGRAÇÕES REAIS -->
+      <section class="view-pane" id="view-integrations" hidden>
+        <div class="module-header">
+          <div>
+            <p class="eyebrow">CONEXÕES &amp; APIS EXTERNAS</p>
+            <h1>Integrações</h1>
+            <p class="module-sub">Estado real de cada serviço externo conectado ao servidor. Serviços sem chave configurada mostram status honesto sem simulação.</p>
+          </div>
+          <div class="module-actions">
+            <button class="secondary-btn" id="refreshIntegrationsBtn" type="button">Atualizar Status</button>
+            <button class="secondary-btn" data-nav-back="central" type="button">← Voltar</button>
+          </div>
+        </div>
+        <div id="integrationsList" class="home-shortcuts-grid"></div>
+      </section>
+
+      <!-- VIEW 15: CONFIGURAÇÕES -->
+      <section class="view-pane" id="view-settings" hidden>
+        <div class="module-header">
+          <div>
+            <p class="eyebrow">CENTRAL DO SISTEMA · PRIVACIDADE, CRIADOR &amp; AMBIENTE</p>
+            <h1>Configurações</h1>
+            <p class="module-sub">Controle autenticação de sessão, foto do criador, abertura cinematográfica, ambiente climático e qualidade visual.</p>
+          </div>
+          <div class="module-actions">
+            <button class="secondary-btn" id="replayCinemaBtn" type="button">▶ Rever Abertura</button>
+            <button class="secondary-btn" data-nav-jump="central" type="button">Voltar à Central</button>
+          </div>
+        </div>
+        <div class="split-2">
+          <section class="holo-panel">
+            <h3>Acesso Privado &amp; Sessão</h3>
+            <p class="panel-note">Chaves de API e secrets OAuth ficam exclusivamente nas variáveis de ambiente do servidor (<code>GEMINI_API_KEY</code>, <code>GOOGLE_MAPS_API_KEY</code>, <code>GOOGLE_CLIENT_ID</code>, etc.).</p>
+            <label for="accessCode">Código de Acesso (<code>NEXUS_ACCESS_CODE</code>)</label>
+            <input id="accessCode" type="password" autocomplete="off" placeholder="Digite o código configurado no servidor">
+            <div class="panel-actions">
+              <button class="primary-btn" id="saveAccess" type="button">Autenticar Sessão</button>
+              <button class="secondary-btn" id="forgetAccess" type="button">Encerrar Sessão</button>
+            </div>
+            <p class="access-status" id="accessStatus"></p>
+            <p class="app-status" id="appStatus">Verificando servidor…</p>
+
+            <hr style="border-color:var(--line-soft);margin:16px 0">
+            <h3>Foto da Abertura Cinematográfica</h3>
+            <p class="panel-note">Identificação Discord: <strong>Lipex_ttrem7</strong>. A conta oficial de Criador pertence a <strong>fellipealvesdossantosreidelas@gmail.com</strong>.</p>
+            <div class="creator-photo-row">
+              <img id="cfgCreatorPreview" alt="Prévia foto do criador" hidden>
+              <div class="inline-btns">
+                <label class="secondary-btn file-btn">Enviar Foto<input id="cfgCreatorPhotoInput" type="file" accept="image/png,image/jpeg,image/webp" hidden></label>
+                <button class="secondary-btn" id="cfgCreatorPhotoClear" type="button">Remover Foto</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="holo-panel">
+            <h3>HUD Personalizável, Qualidade &amp; Clima do Chat</h3>
+            <div class="check-stack">
+              <label><input type="checkbox" id="cfgCinemaMode" checked> Abertura Cinematográfica ao Iniciar</label>
+              <label><input type="checkbox" id="cfgHudClock" checked> Exibir Relógio no Rodapé</label>
+              <label><input type="checkbox" id="cfgHudAgents" checked> Exibir Painel de Agentes na Central</label>
+              <label><input type="checkbox" id="cfgHudScore" checked> Exibir NEXUS Score na Barra Lateral</label>
+              <label><input type="checkbox" id="cfgQuickDock" checked> Exibir Quick Dock Flutuante</label>
+            </div>
+
+            <div class="form-grid" style="margin-top:12px">
+              <label>Qualidade Visual (3D / Canvas)
+                <select id="cfgVisualQuality">
+                  <option value="AUTO">AUTO</option>
+                  <option value="LOW">LOW (Economia)</option>
+                  <option value="MEDIUM">MEDIUM</option>
+                  <option value="HIGH">HIGH</option>
+                  <option value="ULTRA">ULTRA</option>
+                </select>
+              </label>
+              <label>Densidade da Interface
+                <select id="cfgDensity">
+                  <option value="padrao">Padrão</option>
+                  <option value="compacto">Compacto</option>
+                  <option value="confortavel">Confortável</option>
+                </select>
+              </label>
+              <label>Ambiente do Chat
+                <select id="cfgChatEnvMode">
+                  <option value="atmosphere">Modo B · Atmosfera / Clima Real</option>
+                  <option value="orbit">Modo A · Órbita Sutil</option>
+                  <option value="off">Desativado (Fundo Limpo)</option>
+                </select>
+              </label>
+            </div>
+
+            <label for="cfgWeatherCity">Cidade para Clima Real (Open-Meteo)</label>
+            <div class="quick-compose" style="margin-top:4px">
+              <input id="cfgWeatherCity" type="text" placeholder="Ex.: Rio de Janeiro, São Paulo, Lisboa">
+              <button class="secondary-btn" id="cfgWeatherApplyBtn" type="button">Atualizar Clima</button>
+              <button class="secondary-btn" id="cfgWeatherGeoBtn" type="button">Usar GPS</button>
+            </div>
+            <p class="panel-note" id="cfgWeatherStatus">Clima em espera. Nenhuma localização é consultada sem sua escolha.</p>
+
+            <hr>
+            <div class="panel-actions">
+              <button class="secondary-btn" id="cfgResetDefaults" type="button">Restaurar Padrões</button>
+              <button class="secondary-btn" id="openBackupFromSettings" type="button">Backup Protocol</button>
+              <button class="danger-btn" id="clearHistory" type="button">Apagar Todo Histórico</button>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- VIEW 16: SOBRE -->
+      <section class="view-pane" id="view-about" hidden>
+        <div class="module-header">
+          <div>
+            <p class="eyebrow">ARQUITETURA &amp; TRANSPARÊNCIA</p>
+            <h1>Sobre o NEXUS-ORION</h1>
+            <p class="module-sub">Assistente pessoal modular evoluído para desenvolvimento Roblox Studio, Luau, 3D, mapas, backbone global e contas personalizadas.</p>
+          </div>
+          <div class="module-actions">
+            <button class="secondary-btn" data-nav-jump="central" type="button">Voltar à Central</button>
+          </div>
+        </div>
+        <div class="split-2">
+          <section class="holo-panel">
+            <h3>Capacidades Reais Implementadas</h3>
+            <ul class="changelog-list">
+              <li>Chat multiagente (ORION CORE + especialistas) via backend seguro com Gemini (<code>@google/genai</code>) ou provedor compatível OpenAI, com Matriz de Modelo e Esforço (6 níveis).</li>
+              <li>Google Maps Platform real (Vector Map, <code>AdvancedMarkerElement</code>, <code>PlaceAutocompleteElement</code> e Geolocalização autorizada).</li>
+              <li>Sistema Solar 3D independente conectado à API pública <strong>NASA/JPL Horizons</strong> e Terra ao Vivo com tiles <strong>NASA GIBS</strong> e ping real <strong>MAHORAGA</strong>.</li>
+              <li>Contas com OAuth PKCE real (Google, GitHub, Discord), autenticação local, perfil estilo Discord, moeda virtual VEYRA e Classificação Global/Regional.</li>
+              <li>Modo visual imersivo Mine PC, OLHO multimodal, Visão de Tela (<code>getDisplayMedia</code>), Biblioteca de Referências e Studio &amp; Skills.</li>
+            </ul>
+          </section>
+          <section class="holo-panel">
+            <h3>Transparência de Dados</h3>
+            <ul class="changelog-list">
+              <li><strong>Rotas Ópticas &amp; Simulação de Falha (Central Global):</strong> Marcadas explicitamente como <em>DEMO / DEMONSTRAÇÃO</em>, enquanto Latência e Nó de Rede refletem o endpoint real <code>/api/ping</code>.</li>
+              <li><strong>Mine PC:</strong> Experiência visual interna holográfica; não lê hardware nem executa aplicativos locais externos.</li>
+              <li><strong>VEYRA (V / VYR):</strong> Moeda virtual interna sem valor monetário real.</li>
+            </ul>
+          </section>
+        </div>
+      </section>
     </main>
   </div>
-  <div class="modal" id="settingsModal" hidden><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle"><div class="modal-head"><div><p class="eyebrow">CENTRAL DO SISTEMA</p><h2 id="settingsTitle">Configurações</h2></div><button class="icon-btn" id="closeSettings" aria-label="Fechar">×</button></div><p class="modal-copy">A chave da API fica somente no servidor. O código de acesso, se configurado, é guardado apenas nesta sessão do navegador.</p><label for="accessCode">Código de acesso do servidor <span class="optional">(opcional se o endpoint permitir)</span></label><input id="accessCode" type="password" autocomplete="off" placeholder="Código definido pelo responsável"><div class="modal-actions"><button class="secondary-btn" id="forgetAccess">Esquecer código</button><button class="primary-btn" id="saveAccess">Salvar nesta sessão</button></div><p class="access-status" id="accessStatus"></p><hr><h3>Privacidade e recursos</h3><p class="privacy-copy">OLHO envia apenas anexos escolhidos por você quando ativado. VISÃO DE TELA exige permissão do navegador; capturas são sempre manuais. Histórico e memória ficam neste dispositivo e podem ser apagados por você.</p><div class="settings-actions"><button class="secondary-btn" id="manageMemory">Gerenciar memória</button><button class="danger-btn" id="clearHistory">Apagar todo o histórico</button></div><p class="app-status" id="appStatus">Verificando disponibilidade…</p></section></div>
-  <div class="modal" id="memoryModal" hidden><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="memoryTitle"><div class="modal-head"><div><p class="eyebrow">CONTEXTO SOB SEU CONTROLE</p><h2 id="memoryTitle">Memória</h2></div><button class="icon-btn" id="closeMemory" aria-label="Fechar">×</button></div><p class="modal-copy">A memória é opcional, local e separada do histórico. Adicione somente informações não sensíveis que deseja reutilizar.</p><label for="memoryCategory">Categoria</label><select id="memoryCategory"><option>Preferências</option><option>Projetos</option><option>Contexto técnico</option><option>Informações fornecidas</option></select><label for="memoryInput">Informação (máx. 500 caracteres)</label><textarea id="memoryInput" maxlength="500" rows="3" placeholder="Ex.: Meu projeto usa personagens R15"></textarea><div class="modal-actions"><button class="primary-btn" id="addMemory">Adicionar à memória</button></div><div id="memoryList" class="memory-list"></div></section></div>
-  <div class="modal" id="framesModal" hidden><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="framesTitle"><div class="modal-head"><div><p class="eyebrow">ANÁLISE LOCAL</p><h2 id="framesTitle">Quadros do vídeo</h2></div><button class="icon-btn" id="closeFrames" aria-label="Fechar">×</button></div><p class="modal-copy">O vídeo foi processado localmente. Escolha quadros para anexar; o vídeo inteiro não será enviado.</p><div id="frameChoices" class="frame-choices"></div><button class="primary-btn" id="confirmFrames">Anexar quadros selecionados</button></section></div>
-  <div class="toast" id="toast" role="status"></div><script src="/app.js" defer></script>
+
+  <!-- Quick Dock -->
+  <div class="quick-dock" id="quickDock" aria-label="Quick Dock de ferramentas">
+    <button class="dock-toggle" id="quickDockToggle" type="button" aria-expanded="false" title="Abrir/Fechar Quick Dock">❖ Dock</button>
+    <div class="dock-items" id="quickDockItems" hidden>
+      <button data-dock-nav="central" type="button" title="Central">◈ Central</button>
+      <button data-dock-nav="chat" type="button" title="Chat">◫ Chat</button>
+      <button data-dock-nav="mine-pc" type="button" title="Mine PC">⌘ Mine PC</button>
+      <button data-dock-nav="solar" type="button" title="Sistema Solar">☼ Solar</button>
+      <button data-dock-nav="maps" type="button" title="Google Maps">⌖ Maps</button>
+      <button data-dock-skill="code-diff" type="button" title="Code Diff">⇄ Diff</button>
+      <button data-dock-nav="system" type="button" title="System Manager">⚙ Sys</button>
+    </div>
+  </div>
+
+  <!-- Command Matrix Palette Modal (Skill 01) -->
+  <div class="modal" id="commandMatrixModal" hidden>
+    <section class="modal-card modal-wide" role="dialog" aria-modal="true" aria-labelledby="cmdTitle">
+      <div class="modal-head">
+        <div>
+          <p class="eyebrow">01 · COMMAND MATRIX</p>
+          <h2 id="cmdTitle">Executar Comando</h2>
+        </div>
+        <button class="icon-btn" id="closeCmdModal" type="button" aria-label="Fechar">×</button>
+      </div>
+      <input id="cmdPaletteSearch" type="search" placeholder="Digite um módulo, skill ou ação… (Esc fecha)" aria-label="Pesquisar comando">
+      <div id="cmdPaletteList" class="cmd-list"></div>
+    </section>
+  </div>
+
+  <!-- Video Frame Selector Modal -->
+  <div class="modal" id="framesModal" hidden>
+    <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="framesTitle">
+      <div class="modal-head">
+        <div>
+          <p class="eyebrow">ANÁLISE LOCAL OLHO</p>
+          <h2 id="framesTitle">Quadros do vídeo</h2>
+        </div>
+        <button class="icon-btn" id="closeFrames" type="button" aria-label="Fechar">×</button>
+      </div>
+      <p class="modal-copy">O vídeo foi processado localmente no navegador. Escolha até 4 quadros para anexar; o vídeo inteiro não é enviado.</p>
+      <div id="frameChoices" class="frame-choices"></div>
+      <button class="primary-btn" id="confirmFrames" type="button">Anexar quadros selecionados</button>
+    </section>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="/lib/orionCore.js" defer></script>
+  <script src="/lib/stateObserver.js" defer></script>
+  <script src="/lib/nexusTelemetry.js" defer></script>
+  <script src="/vendor/topojson-client/topojson-client.min.js" defer></script>
+  <script src="/modules/earthGlobe.js" defer></script>
+  <script src="/modules/minePc.js" defer></script>
+  <script src="/modules/accountsUi.js" defer></script>
+  <script src="/modules/systemManager.js" defer></script>
+  <script src="/modules/skills.js" defer></script>
+  <script src="/modules/mapsView.js" defer></script>
+  <script src="/modules/solarSystem.js" defer></script>
+  <script src="/modules/mahoraga.js" defer></script>
+  <script src="/modules/nexusExtras.js" defer></script>
+  <script src="/app.js" defer></script>
 </body>
 </html>
