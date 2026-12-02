@@ -31,11 +31,12 @@
   <div id="cinemaBoot" class="cinema-boot" hidden>
     <canvas id="cinemaBootCanvas" class="cinema-boot-canvas" aria-hidden="true"></canvas>
     <div class="boot-stage">
-      <div class="boot-core">
+      <div class="boot-core" id="bootCore">
         <div class="boot-ring"></div>
         <div class="boot-ring r2"></div>
         <div class="boot-ring r3"></div>
-        <span>N</span>
+        <img id="bootValkyrieImg" class="boot-valkyrie-img" src="/public/assets/aistudio/1796043974954_220913b8.jpg" alt="Valkyrie Core" hidden>
+        <span id="bootLetterSpan">N</span>
       </div>
       <div class="boot-creator-card">
         <div class="boot-avatar-frame" id="bootCreatorAvatarWrap">
@@ -57,13 +58,18 @@
   <div id="minePcOverlay" class="mine-pc-overlay" hidden></div>
 
   <div class="app-shell" id="appShell">
+    <!-- Dynamic Valkyrie Wallpaper Layer -->
+    <div id="valkyrieWallpaper" class="valkyrie-wallpaper" aria-hidden="true"></div>
     <div class="scrim" id="scrim"></div>
 
     <!-- Unified Left Navigation Rail (PC & Mobile use same composition) -->
     <aside class="sidebar" id="sidebar" aria-label="Navegação principal">
       <div class="brand-row">
         <button class="brand" id="brandHomeBtn" type="button" aria-label="Ir para Central Principal">
-          <span class="brand-mark">N</span>
+          <span class="brand-mark" id="appBrandMark">
+            <img id="appBrandLogoImg" class="brand-logo-img" src="/public/assets/aistudio/1796043974954_220913b8.jpg" alt="Nexus Brand Artwork" hidden>
+            <span id="brandMarkLetter">N</span>
+          </span>
           <span>
             <b>NEXUS</b>
             <small>ORION · GLOBAL CORE</small>
@@ -924,31 +930,73 @@
         <section class="holo-panel" style="margin-top:14px">
           <div class="panel-head-row">
             <div>
-              <h3>Imagem do App Nexus · Valkyrie Arise</h3>
-              <p class="panel-note">Arte oficial Valkyrie Arise integrando Claude, Gemini, ChatGPT, Astra/X, Grok e DeepSeek.</p>
+              <h3>Imagem &amp; Identidade Visual do App · Valkyrie Arise</h3>
+              <p class="panel-note">Arte oficial Valkyrie Arise integrando os núcleos Claude, Gemini, ChatGPT, Astra, Grok e DeepSeek. Escolha onde e como exibir no sistema.</p>
             </div>
-            <span class="badge-chip tone-cyan">Nexus Artwork</span>
+            <span class="badge-chip tone-cyan">Identidade Nexus</span>
           </div>
           <div class="split-2">
             <div>
-              <div class="check-stack" style="margin-bottom:10px">
-                <label><input type="checkbox" id="cfgValkyrieEnabled" checked> Exibir imagem Valkyrie Arise no sistema</label>
+              <div class="check-stack" style="margin-bottom:12px">
+                <label><input type="checkbox" id="cfgValkyrieEnabled" checked> <strong>Exibir imagem do app Nexus (Ativado)</strong></label>
               </div>
-              <label for="cfgValkyrieMode">Modo de Exibição
-                <select id="cfgValkyrieMode">
-                  <option value="banner">Banner Destaque na Central</option>
-                  <option value="wallpaper">Wallpaper de Fundo Translúcido</option>
-                  <option value="hidden">Apenas Visualizador nas Configurações</option>
-                </select>
-              </label>
-              <label style="margin-top:10px"><span class="voice-slider-head">Opacidade / Intensidade <b id="cfgValkyrieOpacityVal">90%</b></span>
-                <input id="cfgValkyrieOpacity" type="range" min="0.3" max="1" step="0.05" value="0.9">
-              </label>
+
+              <div class="form-grid">
+                <label for="cfgValkyriePlacement">Onde Exibir no Sistema
+                  <select id="cfgValkyriePlacement">
+                    <option value="banner">Banner Destaque na Central</option>
+                    <option value="wallpaper">Wallpaper de Fundo Holográfico</option>
+                    <option value="all">Completo (Banner + Wallpaper + Ícone)</option>
+                    <option value="icon-only">Apenas Ícone no Menu Lateral</option>
+                    <option value="hidden">Ocultar na Interface (Apenas Configurações)</option>
+                  </select>
+                </label>
+
+                <label for="cfgValkyrieFit">Enquadramento da Imagem
+                  <select id="cfgValkyrieFit">
+                    <option value="cover">Preencher Panorâmico (Cover)</option>
+                    <option value="contain">Enquadrar Inteiro (Contain)</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="form-grid" style="margin-top:10px">
+                <label for="cfgValkyrieGlow">Efeito de Borda Neon
+                  <select id="cfgValkyrieGlow">
+                    <option value="cyan-fire">Chamas Azuis &amp; Ciano Elétrico</option>
+                    <option value="purple-arise">Aura Púrpura Arise</option>
+                    <option value="subtle">Borda Tecnológica Sutil</option>
+                    <option value="none">Sem Efeito de Borda</option>
+                  </select>
+                </label>
+
+                <label><span class="voice-slider-head">Opacidade / Intensidade <b id="cfgValkyrieOpacityVal">90%</b></span>
+                  <input id="cfgValkyrieOpacity" type="range" min="0.2" max="1" step="0.05" value="0.9">
+                </label>
+              </div>
+
+              <div class="panel-actions" style="margin-top:14px; flex-wrap:wrap;">
+                <label class="secondary-btn file-btn" style="cursor:pointer;">
+                  <span>Trocar Imagem…</span>
+                  <input id="cfgValkyriePhotoInput" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+                </label>
+                <button class="secondary-btn" id="cfgValkyrieResetBtn" type="button">Restaurar Arte Padrão</button>
+                <button class="primary-btn" id="cfgValkyrieOpenLightboxBtn" type="button">🔍 Ver em Tela Cheia</button>
+              </div>
             </div>
+
             <div>
-              <div class="valkyrie-settings-preview-wrap" style="text-align:center;">
-                <img id="cfgValkyriePreviewImg" src="/public/assets/aistudio/1796043974954_220913b8.jpg" alt="Valkyrie Arise Nexus Artwork" style="max-height:220px; width:100%; object-fit:cover; border-radius:12px; border:1px solid rgba(42,200,255,0.3); cursor:pointer;" title="Clique para ampliar">
-                <p class="panel-note" style="margin-top:6px">Claude · Gemini · ChatGPT · Astra/X · Grok · DeepSeek</p>
+              <div class="valkyrie-settings-preview-wrap">
+                <div class="valkyrie-preview-box glow-cyan-fire" id="cfgValkyriePreviewBox">
+                  <img id="cfgValkyriePreviewImg" src="/public/assets/aistudio/1796043974954_220913b8.jpg" alt="Valkyrie Arise Nexus Artwork" title="Clique para expandir em tela cheia">
+                  <div class="valkyrie-preview-overlay">
+                    <span class="preview-tag">VALKYRIE ARISE · 4K</span>
+                    <button class="icon-btn-xs" id="cfgValkyrieZoomBtn" type="button" title="Expandir">⤢</button>
+                  </div>
+                </div>
+                <p class="panel-note" style="margin-top:8px; text-align:center;">
+                  <span>Claude</span> · <span>Gemini</span> · <span>ChatGPT</span> · <span>Astra</span> · <span>Grok</span> · <span>DeepSeek</span>
+                </p>
               </div>
             </div>
           </div>
@@ -1033,6 +1081,27 @@
       <p class="modal-copy">O vídeo foi processado localmente no navegador. Escolha até 4 quadros para anexar; o vídeo inteiro não é enviado.</p>
       <div id="frameChoices" class="frame-choices"></div>
       <button class="primary-btn" id="confirmFrames" type="button">Anexar quadros selecionados</button>
+    </section>
+  <!-- Valkyrie Arise Fullscreen Lightbox Modal -->
+  <div class="modal" id="valkyrieLightboxModal" hidden>
+    <section class="modal-card modal-image-card" role="dialog" aria-modal="true" aria-labelledby="valkyrieModalTitle">
+      <div class="modal-head">
+        <div>
+          <p class="eyebrow">NEXUS COGNITIVE CORE · ARTWORK OFICIAL</p>
+          <h2 id="valkyrieModalTitle">Valkyrie Arise — Nexus Identity</h2>
+        </div>
+        <button class="icon-btn" id="closeValkyrieLightbox" type="button" aria-label="Fechar">×</button>
+      </div>
+      <div class="valkyrie-lightbox-body">
+        <img id="valkyrieLightboxImg" src="/public/assets/aistudio/1796043974954_220913b8.jpg" alt="Valkyrie Arise Full Resolution">
+      </div>
+      <div class="modal-actions" style="margin-top:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <span class="panel-note">Constelação Cognitiva: Claude · Gemini · ChatGPT · Astra · Grok · DeepSeek</span>
+        <div class="inline-btns">
+          <button class="secondary-btn btn-xs" id="valkyrieLightboxSettingsBtn" type="button">⚙ Personalizar Visual</button>
+          <a class="secondary-btn btn-xs" id="valkyrieDownloadBtn" href="/public/assets/aistudio/1796043974954_220913b8.jpg" download="Nexus-Valkyrie-Arise.jpg">Baixar Arte HD</a>
+        </div>
+      </div>
     </section>
   </div>
 

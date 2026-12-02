@@ -121,6 +121,15 @@
       visualQuality: 'AUTO',
       chatEnvMode: 'atmosphere',
     },
+    valkyrieConfig: {
+      enabled: true,
+      placement: 'banner',
+      fit: 'cover',
+      glow: 'cyan-fire',
+      opacity: 0.9,
+      customUrl: '',
+      bannerCollapsed: false,
+    },
     creatorPhoto: '',
     references: [],
     weatherData: null,
@@ -206,10 +215,22 @@
           'memory', 'projects', 'activeProjectId', 'missions', 'milestones', 'archive', 'cards',
           'flows', 'constellation', 'holoElements', 'customCommands', 'customDeck', 'favoriteSkills',
           'disabledModules', 'signals', 'errorLogs', 'activityLogs', 'checksRun', 'lastBackupAt',
-          'hudConfig', 'creatorPhoto', 'references', 'weatherCity',
+          'hudConfig', 'valkyrieConfig', 'creatorPhoto', 'references', 'weatherCity',
         ];
         for (const k of keys) {
           if (saved[k] !== undefined) state[k] = saved[k];
+        }
+        if (state.valkyrieConfig && typeof state.valkyrieConfig === 'object') {
+          state.valkyrieConfig = {
+            enabled: true,
+            placement: 'banner',
+            fit: 'cover',
+            glow: 'cyan-fire',
+            opacity: 0.9,
+            customUrl: '',
+            bannerCollapsed: false,
+            ...state.valkyrieConfig,
+          };
         }
         if (window.NexusVoiceCore?.normalizeVoiceConfig) {
           state.voiceConfig = window.NexusVoiceCore.normalizeVoiceConfig(state.voiceConfig);
@@ -275,6 +296,7 @@
         checksRun: state.checksRun,
         lastBackupAt: state.lastBackupAt,
         hudConfig: state.hudConfig,
+        valkyrieConfig: state.valkyrieConfig,
         creatorPhoto: state.creatorPhoto || '',
         references: (state.references || []).filter((r) => !r.sessionOnly).slice(0, 24),
         weatherCity: state.weatherCity || '',
@@ -307,6 +329,175 @@
     }
     syncCreatorPhotoUI();
     syncVoiceControlsUi();
+    applyValkyrieConfig();
+  }
+
+  // Valkyrie Arise - Nexus App Visual Identity & Artwork Engine
+  const DEFAULT_VALKYRIE_ART = '/public/assets/aistudio/1796043974954_220913b8.jpg';
+
+  function getValkyrieArtSrc() {
+    return (state.valkyrieConfig?.customUrl || DEFAULT_VALKYRIE_ART).trim();
+  }
+
+  function applyValkyrieConfig() {
+    const vcfg = state.valkyrieConfig || {
+      enabled: true,
+      placement: 'banner',
+      fit: 'cover',
+      glow: 'cyan-fire',
+      opacity: 0.9,
+      customUrl: '',
+      bannerCollapsed: false,
+    };
+    const artSrc = getValkyrieArtSrc();
+
+    // 1. Wallpaper Layer
+    const wp = $('valkyrieWallpaper');
+    if (wp) {
+      const showWp = vcfg.enabled && (vcfg.placement === 'wallpaper' || vcfg.placement === 'all');
+      wp.hidden = !showWp;
+      if (showWp) {
+        wp.style.backgroundImage = `url("${artSrc}")`;
+        wp.style.opacity = String(vcfg.opacity ?? 0.9);
+        wp.style.backgroundSize = vcfg.fit === 'contain' ? 'contain' : 'cover';
+      }
+    }
+
+    // 2. Sidebar Brand Logo
+    const brandImg = $('appBrandLogoImg');
+    const brandLetter = $('brandMarkLetter');
+    if (brandImg && brandLetter) {
+      const showBrandLogo = vcfg.enabled && (vcfg.placement === 'all' || vcfg.placement === 'icon-only' || vcfg.placement === 'banner');
+      brandImg.src = artSrc;
+      brandImg.hidden = !showBrandLogo;
+      brandLetter.hidden = showBrandLogo;
+    }
+
+    // 3. Cinema Boot Screen Core
+    const bootImg = $('bootValkyrieImg');
+    const bootLetter = $('bootLetterSpan');
+    if (bootImg && bootLetter) {
+      const showBootImg = vcfg.enabled && vcfg.placement !== 'hidden';
+      bootImg.src = artSrc;
+      bootImg.hidden = !showBootImg;
+      bootLetter.hidden = showBootImg;
+    }
+
+    // 4. Central Banner Container
+    renderCentralValkyrieBanner();
+
+    // 5. Settings Panel Preview
+    syncValkyrieSettingsUi();
+  }
+
+  function renderCentralValkyrieBanner() {
+    const container = $('nexusValkyrieBannerContainer');
+    if (!container) return;
+    const vcfg = state.valkyrieConfig || {};
+    const showBanner = vcfg.enabled && (vcfg.placement === 'banner' || vcfg.placement === 'all');
+    if (!showBanner) {
+      container.innerHTML = '';
+      container.hidden = true;
+      return;
+    }
+    container.hidden = false;
+    const artSrc = getValkyrieArtSrc();
+    const glowClass = `glow-${vcfg.glow || 'cyan-fire'}`;
+    const isCollapsed = Boolean(vcfg.bannerCollapsed);
+
+    container.innerHTML = `
+      <section class="nexus-valkyrie-banner ${glowClass} ${isCollapsed ? 'is-collapsed' : ''}" id="valkyrieBannerEl">
+        <div class="valkyrie-banner-art" id="valkyrieBannerArtClick" title="Clique para expandir em tela cheia">
+          <img src="${esc(artSrc)}" alt="Valkyrie Arise Artwork" style="object-fit:${vcfg.fit === 'contain' ? 'contain' : 'cover'}; opacity:${vcfg.opacity ?? 0.9}">
+          <span class="valkyrie-art-zoom-badge">4K 🔍</span>
+        </div>
+        <div class="valkyrie-banner-details">
+          <div class="valkyrie-banner-header">
+            <span class="valkyrie-banner-tag">VALKYRIE ARISE</span>
+            <h2 class="valkyrie-banner-title">Identidade Visual NEXUS CORE</h2>
+          </div>
+          <p class="valkyrie-banner-desc">Constelação cognitiva multissistema integrando inteligência avançada, Luau, física Roblox e arquitetura holográfica.</p>
+          <div class="valkyrie-ai-nodes">
+            <span class="valkyrie-ai-node-pill hl-claude">Claude</span>
+            <span class="valkyrie-ai-node-pill hl-gemini">Gemini</span>
+            <span class="valkyrie-ai-node-pill hl-chatgpt">ChatGPT</span>
+            <span class="valkyrie-ai-node-pill hl-astra">Astra / X</span>
+            <span class="valkyrie-ai-node-pill hl-grok">Grok</span>
+            <span class="valkyrie-ai-node-pill hl-deepseek">DeepSeek</span>
+          </div>
+        </div>
+        <div class="valkyrie-banner-actions">
+          <button class="secondary-btn btn-xs" id="valkyrieQuickSettingsBtn" type="button" title="Ajustar como a imagem vai ficar">⚙ Editar</button>
+          <button class="secondary-btn btn-xs" id="valkyrieQuickToggleCollapseBtn" type="button" title="${isCollapsed ? 'Expandir banner' : 'Recolher banner'}">${isCollapsed ? '▼ Expandir' : '▲ Recolher'}</button>
+          <button class="icon-btn-xs" id="valkyrieQuickCloseBtn" type="button" title="Ocultar banner (pode reativar nas configurações)">✕</button>
+        </div>
+      </section>
+    `;
+
+    const artBtn = container.querySelector('#valkyrieBannerArtClick');
+    if (artBtn) artBtn.onclick = () => openValkyrieLightbox();
+
+    const quickSet = container.querySelector('#valkyrieQuickSettingsBtn');
+    if (quickSet) quickSet.onclick = () => navigate('settings');
+
+    const toggleCol = container.querySelector('#valkyrieQuickToggleCollapseBtn');
+    if (toggleCol) {
+      toggleCol.onclick = () => {
+        state.valkyrieConfig.bannerCollapsed = !state.valkyrieConfig.bannerCollapsed;
+        saveState();
+        renderCentralValkyrieBanner();
+      };
+    }
+
+    const closeBtn = container.querySelector('#valkyrieQuickCloseBtn');
+    if (closeBtn) {
+      closeBtn.onclick = () => {
+        state.valkyrieConfig.placement = 'wallpaper';
+        saveState();
+        applyValkyrieConfig();
+        showToast('Banner da Central desativado. Imagem mantida em segundo plano.');
+      };
+    }
+  }
+
+  function syncValkyrieSettingsUi() {
+    const vcfg = state.valkyrieConfig || {};
+    const artSrc = getValkyrieArtSrc();
+
+    if ($('cfgValkyrieEnabled')) $('cfgValkyrieEnabled').checked = vcfg.enabled !== false;
+    if ($('cfgValkyriePlacement')) $('cfgValkyriePlacement').value = vcfg.placement || 'banner';
+    if ($('cfgValkyrieFit')) $('cfgValkyrieFit').value = vcfg.fit || 'cover';
+    if ($('cfgValkyrieGlow')) $('cfgValkyrieGlow').value = vcfg.glow || 'cyan-fire';
+    if ($('cfgValkyrieOpacity')) $('cfgValkyrieOpacity').value = String(vcfg.opacity ?? 0.9);
+    if ($('cfgValkyrieOpacityVal')) $('cfgValkyrieOpacityVal').textContent = `${Math.round((vcfg.opacity ?? 0.9) * 100)}%`;
+
+    const previewBox = $('cfgValkyriePreviewBox');
+    if (previewBox) {
+      previewBox.className = `valkyrie-preview-box glow-${vcfg.glow || 'cyan-fire'} ${vcfg.fit === 'contain' ? 'fit-contain' : ''}`;
+    }
+    const previewImg = $('cfgValkyriePreviewImg');
+    if (previewImg) {
+      previewImg.src = artSrc;
+      previewImg.style.opacity = String(vcfg.opacity ?? 0.9);
+      previewImg.style.objectFit = vcfg.fit === 'contain' ? 'contain' : 'cover';
+    }
+    const lightboxImg = $('valkyrieLightboxImg');
+    if (lightboxImg) lightboxImg.src = artSrc;
+    const downloadBtn = $('valkyrieDownloadBtn');
+    if (downloadBtn) downloadBtn.href = artSrc;
+  }
+
+  function openValkyrieLightbox() {
+    const modal = $('valkyrieLightboxModal');
+    if (!modal) return;
+    const artSrc = getValkyrieArtSrc();
+    if ($('valkyrieLightboxImg')) $('valkyrieLightboxImg').src = artSrc;
+    modal.hidden = false;
+  }
+
+  function closeValkyrieLightbox() {
+    const modal = $('valkyrieLightboxModal');
+    if (modal) modal.hidden = true;
   }
 
   const USER_TOKEN_KEY = 'nexus_user_token';
@@ -2457,6 +2648,7 @@
   // Central Dashboard & Telemetry
   function renderCentral() {
     renderGlobalHeroTelemetry();
+    renderCentralValkyrieBanner();
     renderCentralDock();
     renderRightTelemetry();
     renderNexusScore();
@@ -2608,6 +2800,8 @@
     const commands = [
       ...Object.entries(VIEW_TITLES).map(([id, title]) => ({ label: `Abrir Módulo: ${title}`, target: `nav:${id}` })),
       ...(window.NexusSkills?.CATALOG || []).map((s) => ({ label: `Skill ${s.num}: ${s.name}`, target: `skill:${s.id}` })),
+      { label: 'Identidade: Imagem do App Nexus (Valkyrie Arise)', target: 'action:valkyrie-art' },
+      { label: 'Configurações: Personalizar Imagem do App', target: 'nav:settings' },
       { label: 'Ação: Nova Conversa', target: 'action:new-chat' },
       { label: 'Ação: Verificar Sistema (System Manager)', target: 'action:verify' },
       { label: 'Ação: Alternar OLHO', target: 'action:toggle-eye' },
@@ -2632,6 +2826,7 @@
   function runCommandTarget(target) {
     if (target.startsWith('nav:')) navigate(target.slice(4));
     else if (target.startsWith('skill:')) openSkill(target.slice(6));
+    else if (target === 'action:valkyrie-art') openValkyrieLightbox();
     else if (target === 'action:new-chat') createConversation();
     else if (target === 'action:verify') { navigate('system'); runFullVerification(); }
     else if (target === 'action:toggle-eye') setEye(!state.eyeEnabled);
@@ -2683,6 +2878,7 @@
     if (opts.missions) bundle.missions = state.missions;
     if (opts.archive) { bundle.archive = state.archive; bundle.cards = state.cards; bundle.flows = state.flows; }
     bundle.settings = state.hudConfig;
+    bundle.valkyrieConfig = state.valkyrieConfig;
     state.lastBackupAt = Date.now();
     saveState();
     downloadJson(`nexus-orion-backup-${Date.now()}.json`, bundle);
@@ -2700,6 +2896,7 @@
     if (Array.isArray(bundle.cards)) state.cards = bundle.cards;
     if (Array.isArray(bundle.flows)) state.flows = bundle.flows;
     if (bundle.settings) state.hudConfig = { ...state.hudConfig, ...bundle.settings };
+    if (bundle.valkyrieConfig) state.valkyrieConfig = { ...state.valkyrieConfig, ...bundle.valkyrieConfig };
     applyHudConfig();
     saveState();
     logActivity('Backup Protocol', 'Backup restaurado mediante confirmação do usuário.');
@@ -2792,6 +2989,12 @@
           state.attachments.push(dataUrl);
           renderAttachments();
         }
+      },
+      openValkyrieLightbox,
+      updateValkyrieConfig: (patch) => {
+        state.valkyrieConfig = { ...state.valkyrieConfig, ...patch };
+        applyValkyrieConfig();
+        saveState();
       },
     };
   }
@@ -3548,6 +3751,15 @@
           visualQuality: 'AUTO',
           chatEnvMode: 'atmosphere',
         };
+        state.valkyrieConfig = {
+          enabled: true,
+          placement: 'banner',
+          fit: 'cover',
+          glow: 'cyan-fire',
+          opacity: 0.9,
+          customUrl: '',
+          bannerCollapsed: false,
+        };
         applyHudConfig();
         saveState();
         if (state.activeView === 'chat') startChatAtmosphere();
@@ -3630,6 +3842,104 @@
         if (e.target === $('cinemaBoot') || e.target === $('cinemaBootCanvas') || e.target.classList.contains('boot-stage')) {
           finishCinemaBoot();
         }
+      };
+    }
+
+    // Valkyrie Arise - Image & Visual Identity Settings Wiring
+    if ($('cfgValkyrieEnabled')) {
+      $('cfgValkyrieEnabled').onchange = (e) => {
+        state.valkyrieConfig.enabled = e.target.checked;
+        applyValkyrieConfig();
+        saveState();
+        showToast(`Imagem do App Nexus: ${e.target.checked ? 'ativada' : 'desativada'}.`);
+      };
+    }
+    if ($('cfgValkyriePlacement')) {
+      $('cfgValkyriePlacement').onchange = (e) => {
+        state.valkyrieConfig.placement = e.target.value;
+        applyValkyrieConfig();
+        saveState();
+        const labels = {
+          banner: 'Banner Destaque na Central',
+          wallpaper: 'Wallpaper de Fundo Holográfico',
+          all: 'Completo (Banner + Wallpaper + Ícone)',
+          'icon-only': 'Apenas Ícone no Menu Lateral',
+          hidden: 'Ocultar na Interface',
+        };
+        showToast(`Exibição da imagem: ${labels[e.target.value] || e.target.value}.`);
+      };
+    }
+    if ($('cfgValkyrieFit')) {
+      $('cfgValkyrieFit').onchange = (e) => {
+        state.valkyrieConfig.fit = e.target.value;
+        applyValkyrieConfig();
+        saveState();
+        showToast(`Enquadramento da imagem: ${e.target.value === 'contain' ? 'Inteiro (Contain)' : 'Panorâmico (Cover)'}.`);
+      };
+    }
+    if ($('cfgValkyrieGlow')) {
+      $('cfgValkyrieGlow').onchange = (e) => {
+        state.valkyrieConfig.glow = e.target.value;
+        applyValkyrieConfig();
+        saveState();
+        showToast('Efeito de borda neon atualizado.');
+      };
+    }
+    if ($('cfgValkyrieOpacity')) {
+      $('cfgValkyrieOpacity').oninput = (e) => {
+        const val = parseFloat(e.target.value) || 0.9;
+        state.valkyrieConfig.opacity = val;
+        if ($('cfgValkyrieOpacityVal')) $('cfgValkyrieOpacityVal').textContent = `${Math.round(val * 100)}%`;
+        const wp = $('valkyrieWallpaper');
+        if (wp) wp.style.opacity = String(val);
+        const prevImg = $('cfgValkyriePreviewImg');
+        if (prevImg) prevImg.style.opacity = String(val);
+        const banArt = document.querySelector('.valkyrie-banner-art img');
+        if (banArt) banArt.style.opacity = String(val);
+      };
+      $('cfgValkyrieOpacity').onchange = () => {
+        saveState();
+      };
+    }
+    if ($('cfgValkyriePhotoInput')) {
+      $('cfgValkyriePhotoInput').onchange = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        processImage(file).then((dataUrl) => {
+          state.valkyrieConfig.customUrl = dataUrl;
+          applyValkyrieConfig();
+          saveState();
+          showToast('Imagem personalizada do app aplicada!');
+        }).catch((err) => showToast(err.message));
+        e.target.value = '';
+      };
+    }
+    if ($('cfgValkyrieResetBtn')) {
+      $('cfgValkyrieResetBtn').onclick = () => {
+        state.valkyrieConfig.customUrl = '';
+        state.valkyrieConfig.fit = 'cover';
+        state.valkyrieConfig.glow = 'cyan-fire';
+        state.valkyrieConfig.opacity = 0.9;
+        state.valkyrieConfig.placement = 'banner';
+        state.valkyrieConfig.enabled = true;
+        applyValkyrieConfig();
+        saveState();
+        showToast('Arte oficial Valkyrie Arise e padrões restaurados!');
+      };
+    }
+    if ($('cfgValkyrieOpenLightboxBtn')) $('cfgValkyrieOpenLightboxBtn').onclick = openValkyrieLightbox;
+    if ($('cfgValkyrieZoomBtn')) $('cfgValkyrieZoomBtn').onclick = openValkyrieLightbox;
+    if ($('cfgValkyriePreviewImg')) $('cfgValkyriePreviewImg').onclick = openValkyrieLightbox;
+    if ($('closeValkyrieLightbox')) $('closeValkyrieLightbox').onclick = closeValkyrieLightbox;
+    if ($('valkyrieLightboxSettingsBtn')) {
+      $('valkyrieLightboxSettingsBtn').onclick = () => {
+        closeValkyrieLightbox();
+        navigate('settings');
+      };
+    }
+    if ($('valkyrieLightboxModal')) {
+      $('valkyrieLightboxModal').onclick = (e) => {
+        if (e.target === $('valkyrieLightboxModal')) closeValkyrieLightbox();
       };
     }
 
@@ -3756,6 +4066,7 @@
         if ($('framesModal')) $('framesModal').hidden = true;
         if ($('attachMenu')) $('attachMenu').hidden = true;
         if ($('aiPowerPopover')) $('aiPowerPopover').hidden = true;
+        closeValkyrieLightbox();
         closeSidebar();
       } else if (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
         e.preventDefault();
