@@ -418,6 +418,7 @@
     'music',
     'vyntara',
     'flock',
+    'flock-shop',
   ]);
   try { localStorage.removeItem('nexus_last_identifier'); } catch {}
 
@@ -718,6 +719,8 @@
         window.NexusFlockUi.mountVyntaraView($('view-vyntara'), ctx);
       } else if (state.activeView === 'flock' && window.NexusFlockDiscord) {
         window.NexusFlockDiscord.mountFlockView($('view-flock'), ctx);
+      } else if (state.activeView === 'flock-shop' && window.NexusFlockShop) {
+        window.NexusFlockShop.mountShopView($('view-flock-shop'), ctx);
       }
     }
   }
@@ -1128,6 +1131,7 @@
     music: 'MÚSICA · SOUNDCLOUD',
     vyntara: 'VYNTARA · IDENTIDADE & VEYRA',
     flock: 'FLOCK · SERVIDORES & CANAIS',
+    'flock-shop': 'FLOCK · LOJA DE DECORAÇÕES',
     settings: 'CONFIGURAÇÕES',
     about: 'SOBRE O NEXUS-ORION',
   };
@@ -1216,6 +1220,7 @@
     else if (viewId === 'music' && window.NexusMusicHub) window.NexusMusicHub.mount($('view-music'), createBridgeApi());
     else if (viewId === 'vyntara' && window.NexusFlockUi) window.NexusFlockUi.mountVyntaraView($('view-vyntara'), getAccountUiContext());
     else if (viewId === 'flock' && window.NexusFlockDiscord) window.NexusFlockDiscord.mountFlockView($('view-flock'), getAccountUiContext());
+    else if (viewId === 'flock-shop' && window.NexusFlockShop) window.NexusFlockShop.mountShopView($('view-flock-shop'), getAccountUiContext());
     else if (viewId === 'settings') checkHealth();
 
     if (globe) {

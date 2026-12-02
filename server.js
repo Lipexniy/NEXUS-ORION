@@ -37,6 +37,7 @@ const arvionHandler = require('./api/arvion');
 const musicHandler = require('./api/music');
 const flockHandler = require('./api/flock');
 const flockGuildsHandler = require('./api/flockGuilds');
+const flockShopHandler = require('./api/flockShop');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -75,6 +76,7 @@ app.all('/api/arvion', (req, res) => arvionHandler(req, res));
 app.all('/api/music', (req, res) => musicHandler(req, res));
 app.all('/api/flock', (req, res) => flockHandler(req, res));
 app.all('/api/flock-guilds', (req, res) => flockGuildsHandler(req, res));
+app.all('/api/flock-shop', (req, res) => flockShopHandler(req, res));
 app.all('/api/ping', (req, res) => scienceHandler(req, res));
 app.all('/api/astronomy', (req, res) => scienceHandler(req, res));
 app.all('/api/weather', (req, res) => scienceHandler(req, res));
