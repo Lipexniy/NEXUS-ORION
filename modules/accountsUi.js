@@ -809,6 +809,31 @@
       return;
     }
 
+    // Restaura foto/banner salvos no dispositivo quando o servidor ainda não tem mídia
+    // (evita ter que reenviar tudo depois de sair e entrar na conta).
+    if (!(user.avatar && user.avatar.url)) {
+      try {
+        const raw = localStorage.getItem('nexus_profile_persistence');
+        const draft = raw ? JSON.parse(raw) : null;
+        if (draft && draft.avatar && draft.avatar.url) {
+          const res = await fetch('/api/accounts?action=update_profile', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', ...api.getAuthHeaders() },
+            body: JSON.stringify({
+              avatar: draft.avatar,
+              banner: draft.banner && draft.banner.url ? draft.banner : user.banner,
+              displayName: draft.displayName || user.displayName,
+              username: draft.username || user.username,
+            }),
+          });
+          if (res.ok) {
+            const data = await res.json();
+            if (data.user && typeof ctx.onUserUpdated === 'function') ctx.onUserUpdated(data.user);
+          }
+        }
+      } catch {}
+    }
+
     let verData = { verificationStatus: user.verificationStatus || 'none', queue: [], myRequests: [], verifiedAccounts: [] };
     let econData = { systemReserve: 0, totalCirculating: 0, totalPlayers: 0, history: [] };
     try {
