@@ -1,5 +1,4 @@
 const Accounts = require('../lib/accountsCore');
-const Settings = require('../lib/settingsCore');
 const { getCurrentUser, checkSameOrigin, setUserSessionCookie } = require('./auth');
 
 function sendJson(res, status, body) {
@@ -239,28 +238,6 @@ module.exports = async function handler(req, res) {
       return sendJson(res, 200, { ok: true, players });
     }
 
-    if (action === 'settings') {
-      if (!currentUser) return sendJson(res, 401, { error: 'Autenticação necessária.' });
-      const settings = Settings.normalizeSettings(currentUser.settings);
-      return sendJson(res, 200, {
-        ok: true,
-        settings,
-        revision: settings.revision,
-        isCreator: Accounts.isVerifiedCreatorUser(currentUser),
-        canManageGlobal: Accounts.canManageGlobalConfig(currentUser),
-        global: Accounts.getGlobalConfig(store),
-        snapshot: Settings.buildDeviceSnapshot({ user: currentUser, settings }),
-      });
-    }
-
-    if (action === 'global_config') {
-      return sendJson(res, 200, {
-        ok: true,
-        global: Accounts.getGlobalConfig(store),
-        canManage: Accounts.canManageGlobalConfig(currentUser),
-      });
-    }
-
     return sendJson(res, 400, { error: 'Ação GET inválida.' });
   }
 
@@ -286,65 +263,6 @@ module.exports = async function handler(req, res) {
   const idx = store.users.findIndex((u) => u.id === currentUser.id);
   if (idx < 0) return sendJson(res, 404, { error: 'Conta não encontrada.' });
   let user = Accounts.enforceRoleIntegrity(store.users[idx]);
-
-  if (postAction === 'update_settings') {
-    const merged = Settings.mergeSettings(user.settings, body.settings || body.patch || {});
-    if (!Settings.isWithinSizeLimit(merged)) {
-      return sendJson(res, 413, { error: 'Configurações acima do limite permitido.' });
-    }
-    user.settings = merged;
-    user.updatedAt = Date.now();
-    store.users[idx] = Accounts.enforceRoleIntegrity(user);
-    Accounts.writeStore(store);
-    return sendJson(res, 200, {
-      ok: true,
-      settings: merged,
-      revision: merged.revision,
-      user: Accounts.toPrivateProfile(store.users[idx]),
-    });
-  }
-
-  if (postAction === 'restore_settings') {
-    // Restauração a partir do espelho do dispositivo. Só preenche o que o
-    // servidor perdeu (container recriado); nunca sobrescreve dados mais novos.
-    const snapshot = body.snapshot && typeof body.snapshot === 'object' ? body.snapshot : null;
-    if (!snapshot) return sendJson(res, 400, { error: 'Snapshot ausente.' });
-    const restored = { profile: false, settings: false };
-    const serverProfileEmpty = !user.displayName && !Settings.hasProfileMedia(user);
-    if (serverProfileEmpty && snapshot.profile && typeof snapshot.profile === 'object') {
-      const errors = applyProfilePatchToUser(user, snapshot.profile, store);
-      if (errors.length === 0) restored.profile = true;
-    }
-    const serverSettings = Settings.normalizeSettings(user.settings);
-    const snapSettings = Settings.normalizeSettings(snapshot.settings);
-    if (serverSettings.revision === 0 || snapSettings.revision > serverSettings.revision) {
-      user.settings = { ...snapSettings, revision: serverSettings.revision + 1, updatedAt: Date.now() };
-      restored.settings = true;
-    }
-    user.updatedAt = Date.now();
-    store.users[idx] = Accounts.enforceRoleIntegrity(user);
-    Accounts.writeStore(store);
-    return sendJson(res, 200, {
-      ok: true,
-      restored,
-      settings: user.settings,
-      user: Accounts.toPrivateProfile(store.users[idx]),
-    });
-  }
-
-  if (postAction === 'admin_global_config') {
-    if (!Accounts.canManageGlobalConfig(currentUser)) {
-      return sendJson(res, 403, { error: 'Somente o Criador pode alterar as configurações globais do app.' });
-    }
-    let global;
-    try {
-      global = Accounts.setGlobalConfig(store, currentUser, body.config || body.patch || {});
-    } catch (err) {
-      return sendJson(res, 403, { error: err.message });
-    }
-    Accounts.writeStore(store);
-    return sendJson(res, 200, { ok: true, global });
-  }
 
   if (postAction === 'update_profile') {
     const errors = applyProfilePatchToUser(user, body, store);

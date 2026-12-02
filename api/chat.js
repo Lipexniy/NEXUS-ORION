@@ -1,5 +1,4 @@
 const { GoogleGenAI, ThinkingLevel } = require('@google/genai');
-const NexusEngine = require('../lib/nexusEngine');
 const OrionCore = require('../lib/orionCore');
 const Accounts = require('../lib/accountsCore');
 const { isAuthorized, getAccessCode, getCurrentUser } = require('./auth');
@@ -619,29 +618,22 @@ module.exports = async function handler(req, res) {
   const accountProposal = Accounts.parseChatCustomizationIntent(lastUserText, currentUser);
 
   if (!providers.configured) {
-    // Motor próprio do NEXUS (nexus-core): responde com conhecimento real do app,
-    // receitas Luau/JS/SQL e continuidade de conversa sem depender de cota externa.
-    const engineResult = NexusEngine.generateReply(lastUserText, {
-      agent,
-      memories: body?.memories,
-      history: body?.input,
-    });
     const reply = accountProposal
-      ? `${buildProposalReplyNote(accountProposal)}\n\n---\n\n${engineResult.reply}`
-      : engineResult.reply;
+      ? buildProposalReplyNote(accountProposal)
+      : OrionCore.generateSimulationReply(lastUserText, agent);
     if (wantsStream) {
       res.statusCode = 200;
       res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
       res.setHeader('Cache-Control', 'no-cache, no-transform');
       res.setHeader('Connection', 'keep-alive');
       if (typeof res.flushHeaders === 'function') res.flushHeaders();
-      sendSseEvent(res, 'meta', { agent: { id: agent.id, name: agent.name, role: agent.role }, provider: NexusEngine.ENGINE_ID });
+      sendSseEvent(res, 'meta', { agent: { id: agent.id, name: agent.name, role: agent.role }, provider: 'nexus-neural-sim' });
       sendSseEvent(res, 'delta', { text: reply });
       sendSseEvent(res, 'done', {
         reply,
         agent: { id: agent.id, name: agent.name, role: agent.role },
-        provider: NexusEngine.ENGINE_ID,
-        model: NexusEngine.ENGINE_MODEL,
+        provider: 'nexus-neural-sim',
+        model: 'nexus-simulation-v2',
         elapsedMs: Date.now() - startedAt,
         groundingSources: [],
         accountProposal,
@@ -651,8 +643,8 @@ module.exports = async function handler(req, res) {
     return sendJson(res, 200, {
       reply,
       agent: { id: agent.id, name: agent.name, role: agent.role },
-      provider: NexusEngine.ENGINE_ID,
-      model: NexusEngine.ENGINE_MODEL,
+      provider: 'nexus-neural-sim',
+      model: 'nexus-simulation-v2',
       elapsedMs: Date.now() - startedAt,
       groundingSources: [],
       accountProposal,
@@ -793,33 +785,7 @@ module.exports = async function handler(req, res) {
       return res.end();
     } catch (error) {
       const mapped = mapProviderError(error);
-      // Cota esgotada ou provedor fora do ar: o motor próprio do NEXUS assume,
-      // em vez de devolver erro ao usuário.
-      const engineResult = NexusEngine.generateReply(lastUserText, {
-        agent,
-        memories: body?.memories,
-        history: body?.input,
-      });
-      const degradedReply = accountProposal
-        ? `${buildProposalReplyNote(accountProposal)}\n\n---\n\n${engineResult.reply}`
-        : engineResult.reply;
-      sendSseEvent(res, 'meta', {
-        agent: { id: agent.id, name: agent.name, role: agent.role },
-        provider: NexusEngine.ENGINE_ID,
-        degraded: true,
-      });
-      sendSseEvent(res, 'delta', { text: degradedReply });
-      sendSseEvent(res, 'done', {
-        reply: degradedReply,
-        agent: { id: agent.id, name: agent.name, role: agent.role },
-        provider: NexusEngine.ENGINE_ID,
-        model: NexusEngine.ENGINE_MODEL,
-        elapsedMs: Date.now() - startedAt,
-        groundingSources: [],
-        accountProposal,
-        degraded: true,
-        providerError: mapped.body?.error || 'Provedor externo indisponível',
-      });
+      sendSseEvent(res, 'error', mapped.body);
       return res.end();
     }
   }
@@ -844,25 +810,6 @@ module.exports = async function handler(req, res) {
     });
   } catch (error) {
     const mapped = mapProviderError(error);
-    // Mesmo fallback do streaming: se a cota acabou, o motor próprio responde.
-    const engineResult = NexusEngine.generateReply(lastUserText, {
-      agent,
-      memories: body?.memories,
-      history: body?.input,
-    });
-    const degradedReply = accountProposal
-      ? `${buildProposalReplyNote(accountProposal)}\n\n---\n\n${engineResult.reply}`
-      : engineResult.reply;
-    return sendJson(res, 200, {
-      reply: degradedReply,
-      agent: { id: agent.id, name: agent.name, role: agent.role },
-      provider: NexusEngine.ENGINE_ID,
-      model: NexusEngine.ENGINE_MODEL,
-      elapsedMs: Date.now() - startedAt,
-      groundingSources: [],
-      accountProposal,
-      degraded: true,
-      providerError: mapped.body?.error || 'Provedor externo indisponível',
-    });
+    return sendJson(res, mapped.status, mapped.body);
   }
 };

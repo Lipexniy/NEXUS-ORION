@@ -280,96 +280,9 @@
         weatherCity: state.weatherCity || '',
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-      scheduleSettingsSync();
     } catch {
       showToast('Armazenamento local cheio. Exporte um backup e limpe dados antigos.');
     }
-  }
-
-  // ── Persistência real das configurações no servidor ────────────────────
-  const SETTINGS_CACHE_KEY = 'nexus_settings_cache';
-  let settingsSyncTimer = null;
-  let settingsPullInFlight = false;
-
-  function settingsCoreRef() {
-    return window.NexusSettingsCore || null;
-  }
-
-  function buildSettingsPayload() {
-    const Core = settingsCoreRef();
-    if (!Core) return null;
-    const base = state.settings && typeof state.settings === 'object' ? state.settings : {};
-    const perAgent = { ...(base.voice && base.voice.perAgent ? base.voice.perAgent : {}) };
-    if (state.voiceConfig && state.voiceConfig.preset) {
-      perAgent['nexus-prime'] = { ...(perAgent['nexus-prime'] || {}), ...state.voiceConfig };
-    }
-    return Core.mergeSettings(base, {
-      voice: {
-        enabled: state.voiceEnabled !== false,
-        rate: state.voiceConfig?.rate,
-        volume: state.voiceConfig?.volume,
-        perAgent,
-      },
-      chat: { agentId: state.chatAgentId || (base.chat && base.chat.agentId) || 'nexus-prime' },
-      flock: { theme: state.flockTheme || (base.flock && base.flock.theme) || 'nexus' },
-    });
-  }
-
-  function applyServerSettings(settings) {
-    const Core = settingsCoreRef();
-    if (!Core || !settings) return false;
-    const normalized = Core.normalizeSettings(settings);
-    state.settings = normalized;
-    if (typeof normalized.voice.enabled === 'boolean') state.voiceEnabled = normalized.voice.enabled;
-    const prime = normalized.voice.perAgent['nexus-prime'];
-    if (prime && window.NexusVoiceCore) {
-      state.voiceConfig = window.NexusVoiceCore.normalizeVoiceConfig(prime);
-    }
-    if (normalized.chat.agentId) state.chatAgentId = normalized.chat.agentId;
-    state.flockTheme = normalized.flock.theme;
-    try { localStorage.setItem(SETTINGS_CACHE_KEY, JSON.stringify(normalized)); } catch {}
-    saveState();
-    if (typeof syncVoiceControlsUi === 'function') syncVoiceControlsUi();
-    return true;
-  }
-
-  async function restoreSettingsFromServer() {
-    if (settingsPullInFlight) return;
-    settingsPullInFlight = true;
-    try {
-      const res = await fetch('/api/accounts?action=settings', { headers: getAuthHeaders(), cache: 'no-store' });
-      if (res.ok) {
-        const data = await res.json();
-        if (data && data.settings) applyServerSettings(data.settings);
-      }
-    } catch {
-      // Sem conexão: mantém o cache local do dispositivo.
-    } finally {
-      settingsPullInFlight = false;
-    }
-  }
-
-  async function pushSettingsToServer() {
-    const payload = buildSettingsPayload();
-    if (!payload) return;
-    try {
-      await fetch('/api/accounts?action=update_settings', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-        body: JSON.stringify({ settings: payload }),
-      });
-    } catch {
-      // Falha silenciosa: o estado local continua válido.
-    }
-  }
-
-  function scheduleSettingsSync() {
-    if (!state.auth || !state.auth.userAuthenticated) return;
-    if (settingsSyncTimer) clearTimeout(settingsSyncTimer);
-    settingsSyncTimer = setTimeout(() => {
-      settingsSyncTimer = null;
-      pushSettingsToServer();
-    }, 1500);
   }
 
   function applyHudConfig() {
@@ -418,7 +331,6 @@
     'music',
     'vyntara',
     'flock',
-    'flock-shop',
   ]);
   try { localStorage.removeItem('nexus_last_identifier'); } catch {}
 
@@ -475,7 +387,6 @@
   function handleUserUpdated(user) {
     state.auth.user = user || null;
     state.auth.userAuthenticated = Boolean(user);
-    if (user) void restoreSettingsFromServer();
     if (user) {
       try {
         sessionStorage.removeItem(GUEST_MODE_KEY);
@@ -717,10 +628,8 @@
         window.NexusMusicHub.mount($('view-music'), createBridgeApi());
       } else if (state.activeView === 'vyntara' && window.NexusFlockUi) {
         window.NexusFlockUi.mountVyntaraView($('view-vyntara'), ctx);
-      } else if (state.activeView === 'flock' && window.NexusFlockDiscord) {
-        window.NexusFlockDiscord.mountFlockView($('view-flock'), ctx);
-      } else if (state.activeView === 'flock-shop' && window.NexusFlockShop) {
-        window.NexusFlockShop.mountShopView($('view-flock-shop'), ctx);
+      } else if (state.activeView === 'flock' && window.NexusFlockUi) {
+        window.NexusFlockUi.mountFlockView($('view-flock'), ctx);
       }
     }
   }
@@ -1130,8 +1039,7 @@
     arvion: 'ARVION · ENGENHARIA',
     music: 'MÚSICA · SOUNDCLOUD',
     vyntara: 'VYNTARA · IDENTIDADE & VEYRA',
-    flock: 'FLOCK · SERVIDORES & CANAIS',
-    'flock-shop': 'FLOCK · LOJA DE DECORAÇÕES',
+    flock: 'FLOCK · SOCIAL & TIKTOK',
     settings: 'CONFIGURAÇÕES',
     about: 'SOBRE O NEXUS-ORION',
   };
@@ -1219,8 +1127,7 @@
     else if (viewId === 'arvion' && window.NexusArvionPanel) window.NexusArvionPanel.mount($('view-arvion'), createBridgeApi(), state.auth.user);
     else if (viewId === 'music' && window.NexusMusicHub) window.NexusMusicHub.mount($('view-music'), createBridgeApi());
     else if (viewId === 'vyntara' && window.NexusFlockUi) window.NexusFlockUi.mountVyntaraView($('view-vyntara'), getAccountUiContext());
-    else if (viewId === 'flock' && window.NexusFlockDiscord) window.NexusFlockDiscord.mountFlockView($('view-flock'), getAccountUiContext());
-    else if (viewId === 'flock-shop' && window.NexusFlockShop) window.NexusFlockShop.mountShopView($('view-flock-shop'), getAccountUiContext());
+    else if (viewId === 'flock' && window.NexusFlockUi) window.NexusFlockUi.mountFlockView($('view-flock'), getAccountUiContext());
     else if (viewId === 'settings') checkHealth();
 
     if (globe) {
@@ -1407,10 +1314,8 @@
     }
 
     const voices = synth.getVoices ? synth.getVoices() : [];
-    const panelAgentId = resolveVoiceAgentId();
-    const panelCfg = getAgentVoiceConfig(panelAgentId);
     const pick = VoiceCore
-      ? VoiceCore.selectPreferredVoice(voices, { gender: panelCfg.gender || 'female', preferredVoiceURI: cfg.voiceURI })
+      ? VoiceCore.selectPreferredFemaleVoice(voices, cfg.voiceURI)
       : { voice: voices.find((v) => /pt[-_]?br/i.test(v.lang)) || voices[0] || null, candidates: [], hasPtBrFemale: false, reason: '' };
 
     if (selectEl) {
@@ -1429,26 +1334,8 @@
       statusEl.textContent = pick.reason || (voices.length ? `${voices.length} vozes disponíveis no dispositivo.` : 'Aguardando lista de vozes do sistema.');
     }
     if (badgeEl) {
-      badgeEl.textContent = pick.hasTargetGenderVoice
-        ? (panelCfg.gender === 'male' ? 'Voz Masculina Ativa' : 'Voz Feminina Ativa')
-        : (voices.length ? 'Voz pt-BR / Sistema' : 'Carregando Vozes');
+      badgeEl.textContent = pick.hasPtBrFemale ? 'pt-BR Feminina Ativa' : (voices.length ? 'Voz pt-BR / Sistema' : 'Carregando Vozes');
     }
-  }
-
-  // Resolve o agente dono da fala: NEXUS fala com voz masculina; a IA
-  // secundária (VEYRA) mantém a voz feminina suave de referência.
-  function resolveVoiceAgentId(explicitAgentId) {
-    const raw = String(explicitAgentId || state.chatAgentId || '').toLowerCase();
-    if (raw && raw !== 'auto') return raw;
-    return 'nexus-prime';
-  }
-
-  function getAgentVoiceConfig(agentId) {
-    const VoiceCore = window.NexusVoiceCore;
-    const perAgent = state.settings && state.settings.voice ? state.settings.voice.perAgent : null;
-    const agentCfg = perAgent && perAgent[agentId] ? perAgent[agentId] : state.voiceConfig;
-    if (!VoiceCore) return state.voiceConfig || { rate: 0.94, pitch: 1.0, volume: 0.96, voiceURI: '' };
-    return VoiceCore.resolveAgentVoiceConfig(agentId, agentCfg);
   }
 
   function speakText(text, options = {}) {
@@ -1460,8 +1347,7 @@
     }
 
     const VoiceCore = window.NexusVoiceCore;
-    const agentId = resolveVoiceAgentId(options.agentId);
-    const cfg = getAgentVoiceConfig(agentId);
+    const cfg = VoiceCore ? VoiceCore.normalizeVoiceConfig(state.voiceConfig) : (state.voiceConfig || { rate: 0.94, pitch: 1.04, volume: 0.92, voiceURI: '' });
     const chunks = VoiceCore
       ? VoiceCore.prepareSpeechChunks(text, 200, 24)
       : [String(text || '').replace(/```[\s\S]*?```/g, ' Bloco de código disponível na tela. ').replace(/[*#`]/g, '').slice(0, 600)].filter((s) => s.trim());
@@ -1472,7 +1358,7 @@
     const sessionId = activeSpeechSession;
     const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
     const pick = VoiceCore
-      ? VoiceCore.selectPreferredVoice(voices, { gender: cfg.gender || 'female', preferredVoiceURI: cfg.voiceURI })
+      ? VoiceCore.selectPreferredFemaleVoice(voices, cfg.voiceURI)
       : { voice: voices.find((v) => /pt[-_]?br/i.test(v.lang)) || null };
 
     setSpeechPlayingUi(true);
@@ -4067,7 +3953,6 @@
 
   // Init
   loadState();
-  void restoreSettingsFromServer();
   bindEvents();
   if ($('messageInput') && state.drafts?.chat) {
     $('messageInput').value = state.drafts.chat;
