@@ -844,6 +844,25 @@ module.exports = async function handler(req, res) {
     });
   } catch (error) {
     const mapped = mapProviderError(error);
-    return sendJson(res, mapped.status, mapped.body);
+    // Mesmo fallback do streaming: se a cota acabou, o motor próprio responde.
+    const engineResult = NexusEngine.generateReply(lastUserText, {
+      agent,
+      memories: body?.memories,
+      history: body?.input,
+    });
+    const degradedReply = accountProposal
+      ? `${buildProposalReplyNote(accountProposal)}\n\n---\n\n${engineResult.reply}`
+      : engineResult.reply;
+    return sendJson(res, 200, {
+      reply: degradedReply,
+      agent: { id: agent.id, name: agent.name, role: agent.role },
+      provider: NexusEngine.ENGINE_ID,
+      model: NexusEngine.ENGINE_MODEL,
+      elapsedMs: Date.now() - startedAt,
+      groundingSources: [],
+      accountProposal,
+      degraded: true,
+      providerError: mapped.body?.error || 'Provedor externo indisponível',
+    });
   }
 };
