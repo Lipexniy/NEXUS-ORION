@@ -280,9 +280,96 @@
         weatherCity: state.weatherCity || '',
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      scheduleSettingsSync();
     } catch {
       showToast('Armazenamento local cheio. Exporte um backup e limpe dados antigos.');
     }
+  }
+
+  // ── Persistência real das configurações no servidor ────────────────────
+  const SETTINGS_CACHE_KEY = 'nexus_settings_cache';
+  let settingsSyncTimer = null;
+  let settingsPullInFlight = false;
+
+  function settingsCoreRef() {
+    return window.NexusSettingsCore || null;
+  }
+
+  function buildSettingsPayload() {
+    const Core = settingsCoreRef();
+    if (!Core) return null;
+    const base = state.settings && typeof state.settings === 'object' ? state.settings : {};
+    const perAgent = { ...(base.voice && base.voice.perAgent ? base.voice.perAgent : {}) };
+    if (state.voiceConfig && state.voiceConfig.preset) {
+      perAgent['nexus-prime'] = { ...(perAgent['nexus-prime'] || {}), ...state.voiceConfig };
+    }
+    return Core.mergeSettings(base, {
+      voice: {
+        enabled: state.voiceEnabled !== false,
+        rate: state.voiceConfig?.rate,
+        volume: state.voiceConfig?.volume,
+        perAgent,
+      },
+      chat: { agentId: state.chatAgentId || (base.chat && base.chat.agentId) || 'nexus-prime' },
+      flock: { theme: state.flockTheme || (base.flock && base.flock.theme) || 'nexus' },
+    });
+  }
+
+  function applyServerSettings(settings) {
+    const Core = settingsCoreRef();
+    if (!Core || !settings) return false;
+    const normalized = Core.normalizeSettings(settings);
+    state.settings = normalized;
+    if (typeof normalized.voice.enabled === 'boolean') state.voiceEnabled = normalized.voice.enabled;
+    const prime = normalized.voice.perAgent['nexus-prime'];
+    if (prime && window.NexusVoiceCore) {
+      state.voiceConfig = window.NexusVoiceCore.normalizeVoiceConfig(prime);
+    }
+    if (normalized.chat.agentId) state.chatAgentId = normalized.chat.agentId;
+    state.flockTheme = normalized.flock.theme;
+    try { localStorage.setItem(SETTINGS_CACHE_KEY, JSON.stringify(normalized)); } catch {}
+    saveState();
+    if (typeof syncVoiceControlsUi === 'function') syncVoiceControlsUi();
+    return true;
+  }
+
+  async function restoreSettingsFromServer() {
+    if (settingsPullInFlight) return;
+    settingsPullInFlight = true;
+    try {
+      const res = await fetch('/api/accounts?action=settings', { headers: getAuthHeaders(), cache: 'no-store' });
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.settings) applyServerSettings(data.settings);
+      }
+    } catch {
+      // Sem conexão: mantém o cache local do dispositivo.
+    } finally {
+      settingsPullInFlight = false;
+    }
+  }
+
+  async function pushSettingsToServer() {
+    const payload = buildSettingsPayload();
+    if (!payload) return;
+    try {
+      await fetch('/api/accounts?action=update_settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+        body: JSON.stringify({ settings: payload }),
+      });
+    } catch {
+      // Falha silenciosa: o estado local continua válido.
+    }
+  }
+
+  function scheduleSettingsSync() {
+    if (!state.auth || !state.auth.userAuthenticated) return;
+    if (settingsSyncTimer) clearTimeout(settingsSyncTimer);
+    settingsSyncTimer = setTimeout(() => {
+      settingsSyncTimer = null;
+      pushSettingsToServer();
+    }, 1500);
   }
 
   function applyHudConfig() {
@@ -387,6 +474,7 @@
   function handleUserUpdated(user) {
     state.auth.user = user || null;
     state.auth.userAuthenticated = Boolean(user);
+    if (user) void restoreSettingsFromServer();
     if (user) {
       try {
         sessionStorage.removeItem(GUEST_MODE_KEY);
@@ -3974,6 +4062,7 @@
 
   // Init
   loadState();
+  void restoreSettingsFromServer();
   bindEvents();
   if ($('messageInput') && state.drafts?.chat) {
     $('messageInput').value = state.drafts.chat;
