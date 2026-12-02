@@ -1314,8 +1314,10 @@
     }
 
     const voices = synth.getVoices ? synth.getVoices() : [];
+    const panelAgentId = resolveVoiceAgentId();
+    const panelCfg = getAgentVoiceConfig(panelAgentId);
     const pick = VoiceCore
-      ? VoiceCore.selectPreferredFemaleVoice(voices, cfg.voiceURI)
+      ? VoiceCore.selectPreferredVoice(voices, { gender: panelCfg.gender || 'female', preferredVoiceURI: cfg.voiceURI })
       : { voice: voices.find((v) => /pt[-_]?br/i.test(v.lang)) || voices[0] || null, candidates: [], hasPtBrFemale: false, reason: '' };
 
     if (selectEl) {
@@ -1334,8 +1336,26 @@
       statusEl.textContent = pick.reason || (voices.length ? `${voices.length} vozes disponíveis no dispositivo.` : 'Aguardando lista de vozes do sistema.');
     }
     if (badgeEl) {
-      badgeEl.textContent = pick.hasPtBrFemale ? 'pt-BR Feminina Ativa' : (voices.length ? 'Voz pt-BR / Sistema' : 'Carregando Vozes');
+      badgeEl.textContent = pick.hasTargetGenderVoice
+        ? (panelCfg.gender === 'male' ? 'Voz Masculina Ativa' : 'Voz Feminina Ativa')
+        : (voices.length ? 'Voz pt-BR / Sistema' : 'Carregando Vozes');
     }
+  }
+
+  // Resolve o agente dono da fala: NEXUS fala com voz masculina; a IA
+  // secundária (VEYRA) mantém a voz feminina suave de referência.
+  function resolveVoiceAgentId(explicitAgentId) {
+    const raw = String(explicitAgentId || state.chatAgentId || '').toLowerCase();
+    if (raw && raw !== 'auto') return raw;
+    return 'nexus-prime';
+  }
+
+  function getAgentVoiceConfig(agentId) {
+    const VoiceCore = window.NexusVoiceCore;
+    const perAgent = state.settings && state.settings.voice ? state.settings.voice.perAgent : null;
+    const agentCfg = perAgent && perAgent[agentId] ? perAgent[agentId] : state.voiceConfig;
+    if (!VoiceCore) return state.voiceConfig || { rate: 0.94, pitch: 1.0, volume: 0.96, voiceURI: '' };
+    return VoiceCore.resolveAgentVoiceConfig(agentId, agentCfg);
   }
 
   function speakText(text, options = {}) {
@@ -1347,8 +1367,8 @@
     }
 
     const VoiceCore = window.NexusVoiceCore;
-    const cfg = VoiceCore ? VoiceCore.normalizeVoiceConfig(state.voiceConfig) : (state.voiceConfig || { rate: 0.94, pitch: 1.04, volume: 0.92, voiceURI: '' });
-    const chunks = VoiceCore
+    const agentId = resolveVoiceAgentId(options.agentId);
+    const cfg = getAgentVoiceConfig(agentId);
       ? VoiceCore.prepareSpeechChunks(text, 200, 24)
       : [String(text || '').replace(/```[\s\S]*?```/g, ' Bloco de código disponível na tela. ').replace(/[*#`]/g, '').slice(0, 600)].filter((s) => s.trim());
 
@@ -1358,7 +1378,7 @@
     const sessionId = activeSpeechSession;
     const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
     const pick = VoiceCore
-      ? VoiceCore.selectPreferredFemaleVoice(voices, cfg.voiceURI)
+      ? VoiceCore.selectPreferredVoice(voices, { gender: cfg.gender || 'female', preferredVoiceURI: cfg.voiceURI })
       : { voice: voices.find((v) => /pt[-_]?br/i.test(v.lang)) || null };
 
     setSpeechPlayingUi(true);
