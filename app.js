@@ -628,8 +628,8 @@
         window.NexusMusicHub.mount($('view-music'), createBridgeApi());
       } else if (state.activeView === 'vyntara' && window.NexusFlockUi) {
         window.NexusFlockUi.mountVyntaraView($('view-vyntara'), ctx);
-      } else if (state.activeView === 'flock' && window.NexusFlockUi) {
-        window.NexusFlockUi.mountFlockView($('view-flock'), ctx);
+      } else if (state.activeView === 'flock' && window.NexusFlockDiscord) {
+        window.NexusFlockDiscord.mountFlockView($('view-flock'), ctx);
       }
     }
   }
@@ -1039,7 +1039,7 @@
     arvion: 'ARVION · ENGENHARIA',
     music: 'MÚSICA · SOUNDCLOUD',
     vyntara: 'VYNTARA · IDENTIDADE & VEYRA',
-    flock: 'FLOCK · SOCIAL & TIKTOK',
+    flock: 'FLOCK · SERVIDORES & CANAIS',
     settings: 'CONFIGURAÇÕES',
     about: 'SOBRE O NEXUS-ORION',
   };
@@ -1127,7 +1127,7 @@
     else if (viewId === 'arvion' && window.NexusArvionPanel) window.NexusArvionPanel.mount($('view-arvion'), createBridgeApi(), state.auth.user);
     else if (viewId === 'music' && window.NexusMusicHub) window.NexusMusicHub.mount($('view-music'), createBridgeApi());
     else if (viewId === 'vyntara' && window.NexusFlockUi) window.NexusFlockUi.mountVyntaraView($('view-vyntara'), getAccountUiContext());
-    else if (viewId === 'flock' && window.NexusFlockUi) window.NexusFlockUi.mountFlockView($('view-flock'), getAccountUiContext());
+    else if (viewId === 'flock' && window.NexusFlockDiscord) window.NexusFlockDiscord.mountFlockView($('view-flock'), getAccountUiContext());
     else if (viewId === 'settings') checkHealth();
 
     if (globe) {
