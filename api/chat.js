@@ -793,7 +793,33 @@ module.exports = async function handler(req, res) {
       return res.end();
     } catch (error) {
       const mapped = mapProviderError(error);
-      sendSseEvent(res, 'error', mapped.body);
+      // Cota esgotada ou provedor fora do ar: o motor próprio do NEXUS assume,
+      // em vez de devolver erro ao usuário.
+      const engineResult = NexusEngine.generateReply(lastUserText, {
+        agent,
+        memories: body?.memories,
+        history: body?.input,
+      });
+      const degradedReply = accountProposal
+        ? `${buildProposalReplyNote(accountProposal)}\n\n---\n\n${engineResult.reply}`
+        : engineResult.reply;
+      sendSseEvent(res, 'meta', {
+        agent: { id: agent.id, name: agent.name, role: agent.role },
+        provider: NexusEngine.ENGINE_ID,
+        degraded: true,
+      });
+      sendSseEvent(res, 'delta', { text: degradedReply });
+      sendSseEvent(res, 'done', {
+        reply: degradedReply,
+        agent: { id: agent.id, name: agent.name, role: agent.role },
+        provider: NexusEngine.ENGINE_ID,
+        model: NexusEngine.ENGINE_MODEL,
+        elapsedMs: Date.now() - startedAt,
+        groundingSources: [],
+        accountProposal,
+        degraded: true,
+        providerError: mapped.body?.error || 'Provedor externo indisponível',
+      });
       return res.end();
     }
   }
