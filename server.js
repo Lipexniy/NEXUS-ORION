@@ -128,19 +128,26 @@ for (const file of staticFiles) {
   });
 }
 
+// ── Otimização de entrega de assets ────────────────────────────────────────
+// Bibliotecas de terceiros só mudam quando a dependência muda: cache longo.
+const VENDOR_CACHE = { maxAge: '30d', immutable: true, etag: true, lastModified: true };
+// Código do app revalida por ETag (304): atualiza na hora, sem rebaixar tudo.
+const APP_CACHE = { maxAge: 0, etag: true, lastModified: true };
+
 app.use('/lib', express.static(path.join(__dirname, 'lib'), {
+  ...APP_CACHE,
   setHeaders: (res, filePath) => {
     if (filePath.endsWith('.test.js')) {
       res.statusCode = 404;
     }
   },
 }));
-app.use('/modules', express.static(path.join(__dirname, 'modules')));
-app.use('/assets', express.static(path.join(__dirname, 'assets')));
-app.use('/vendor/three', express.static(path.join(__dirname, 'node_modules/three/build')));
-app.use('/vendor/three-jsm', express.static(path.join(__dirname, 'node_modules/three/examples/jsm')));
-app.use('/vendor/world-atlas', express.static(path.join(__dirname, 'node_modules/world-atlas')));
-app.use('/vendor/topojson-client', express.static(path.join(__dirname, 'node_modules/topojson-client/dist')));
+app.use('/modules', express.static(path.join(__dirname, 'modules'), APP_CACHE));
+app.use('/assets', express.static(path.join(__dirname, 'assets'), VENDOR_CACHE));
+app.use('/vendor/three', express.static(path.join(__dirname, 'node_modules/three/build'), VENDOR_CACHE));
+app.use('/vendor/three-jsm', express.static(path.join(__dirname, 'node_modules/three/examples/jsm'), VENDOR_CACHE));
+app.use('/vendor/world-atlas', express.static(path.join(__dirname, 'node_modules/world-atlas'), VENDOR_CACHE));
+app.use('/vendor/topojson-client', express.static(path.join(__dirname, 'node_modules/topojson-client/dist'), VENDOR_CACHE));
 
 app.listen(PORT, HOST, () => {
   console.log(`NEXUS-ORION listening on http://${HOST}:${PORT}`);
