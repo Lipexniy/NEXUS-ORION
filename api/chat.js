@@ -58,6 +58,15 @@ const GEMINI_MODEL_CATALOG = [
     supportedEfforts: ['default', 'low', 'medium', 'high'],
     defaultEffort: 'low',
   },
+  {
+    id: 'gemini-2.5-flash-latest',
+    name: 'Gemini 2.5 Flash Latest',
+    shortName: 'G2.5 Flash',
+    provider: 'gemini',
+    desc: 'Velocidade máxima e inteligência multimodal v2.5',
+    supportedEfforts: ['default', 'low', 'medium', 'high', 'extra_high'],
+    defaultEffort: 'medium',
+  },
 ];
 
 const rateBuckets = new Map();
@@ -693,6 +702,27 @@ module.exports = async function handler(req, res) {
   }
   if (isJarvisActive) {
     finalSystemInstruction = `[PROTOCOLO JARVIS SINTÉTICO ATIVO]\nOperação altamente polida, eficiente e futurista.\n\n` + finalSystemInstruction;
+  }
+  if (agent.id === 'arvion') {
+    if (Accounts.isVerifiedCreatorUser(currentUser)) {
+      const ArvionCore = require('../lib/arvionCore');
+      const arvStore = ArvionCore.readArvionStore();
+      const files = ArvionCore.listRepoTree(ArvionCore.ROOT_DIR, 60).map((f) => f.path).join(', ');
+      const conn = ArvionCore.getConnectorsPublicStatus(arvStore);
+      finalSystemInstruction += `\n\n[CONTEXTO REAL DO REPOSITÓRIO · ARVION]\nArquivos visíveis no workspace: ${files}\nConectores: GitHub=${conn.github.configured ? `${conn.github.owner}/${conn.github.repo}` : 'não configurado'}, Vercel=${conn.vercel.configured ? conn.vercel.projectId : 'não configurado'}, MCP=${conn.mcpServers.length} servidor(es).\nPara aplicar alterações em código, oriente o Criador a revisar o diff no módulo ARVION, rodar os testes e aprovar explicitamente.`;
+    } else {
+      finalSystemInstruction += `\n\n[ARVION · AVISO DE PERMISSÃO]: O usuário atual não está autenticado como Criador verificado. Você pode responder dúvidas teóricas, mas informe claramente que leitura direta de arquivos, conectores e alteração de código pelo ARVION exigem login do Criador.`;
+    }
+  }
+  if (body?.musicContext && typeof body.musicContext === 'object') {
+    const mc = body.musicContext;
+    const plName = Accounts.sanitizeText(mc.playlistTitle || '', 80);
+    const tracksSummary = Array.isArray(mc.tracks)
+      ? mc.tracks.slice(0, 15).map((t, i) => `${i + 1}. ${Accounts.sanitizeText(t.title, 70)} — ${Accounts.sanitizeText(t.artist, 50)}`).join('\n')
+      : '';
+    if (plName || tracksSummary) {
+      finalSystemInstruction += `\n\n[CONTEXTO MUSICAL REAL DO USUÁRIO]\nPlaylist selecionada: ${plName || 'Geral'}\nFaixas:\n${tracksSummary || '(vazia)'}`;
+    }
   }
   if (accountProposal) {
     finalSystemInstruction += `\n\n[AVISO DE SISTEMA]: O servidor já gerou uma prévia estruturada de personalização de perfil/emblema na interface. Confirme brevemente ao usuário que ele pode revisar e clicar em "Aplicar Alteração" ou "Cancelar" no cartão exibido logo abaixo.`;

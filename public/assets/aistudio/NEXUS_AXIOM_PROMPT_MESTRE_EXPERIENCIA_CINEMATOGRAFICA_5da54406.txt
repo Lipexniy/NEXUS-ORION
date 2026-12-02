@@ -1,0 +1,362 @@
+NEXUS AXIOM — PROMPT MESTRE DE EXPERIÊNCIA CINEMATOGRÁFICA 3D
+Sistema Solar • Boas-vindas do criador • Viagem até a Terra • Ambientes naturais dinâmicos
+
+IDENTIDADE ATUAL
+O nome atual do produto é NEXUS AXIOM. Referências antigas a NEXUS-ORION são históricas e não devem reaparecer na interface, marca ou novos componentes.
+
+OBJETIVO
+Quero transformar a abertura e a entrada no Chat do NEXUS AXIOM em uma experiência cinematográfica 3D, contínua, interativa e de alta qualidade. Não quero um vídeo repetido, um slideshow, uma imagem de fundo com zoom ou uma animação meramente decorativa. Quero uma cena 3D com câmera virtual, profundidade, iluminação, objetos animados e transições integradas à interface real.
+
+O usuário deve sentir que entra em um universo tecnológico próprio do NEXUS AXIOM. Ao abrir o aplicativo, vê a revelação cinematográfica do Sistema Solar e uma saudação personalizada. Ao abrir o Chat, a câmera viaja do espaço em direção à Terra. Em algumas sessões, termina com a Terra visível do espaço; em outras, continua a viagem pela atmosfera e chega a uma paisagem natural exuberante, com vida e clima dinâmico.
+
+REGRA DE PRESERVAÇÃO
+O aplicativo já existe. Antes de codificar, inspecione o repositório, o Preview atual, as rotas, o sistema de autenticação, os componentes do Chat, a cena 3D existente, a câmera, os assets, o renderer e as configurações de desempenho. Não recrie o aplicativo, não faça rewrite e não substitua módulos existentes. Integre a experiência às rotas e aos componentes atuais, alterando somente o necessário. Preserve o Chat, histórico, anexos, voz, perfil, autenticação, módulos e integrações.
+
+Use a stack e o motor gráfico já presentes sempre que possível. Se o projeto já utilizar Three.js, React Three Fiber ou outro motor, avalie a implementação atual antes de introduzir dependências. Não instale bibliotecas sem justificativa técnica.
+
+REFERÊNCIAS VISUAIS ANEXADAS — ANALISAR AS SEIS IMAGENS
+Use os seis arquivos de referência anexados como direção visual específica:
+
+1. 3131.jpg — planeta Terra inteiro visto do espaço, com continentes, oceanos, nuvens volumétricas, atmosfera e iluminação dramática. Usar como referência para a aparência da Terra no plano orbital.
+2. 3130.jpg — paisagem montanhosa com lago, ilhas, cidade/pequenas construções, vale, céu amplo e luz de pôr do sol rosa, lilás, azul e dourada. Usar como referência para a composição e beleza do ambiente final terrestre. Não é obrigatório reproduzir um local real específico.
+3. 3126.jpg — horizonte curvo da Terra observado de grande altitude, com faixa atmosférica azul, nuvens e espaço escuro. Usar como referência para a aproximação orbital e a borda da atmosfera.
+4. 3134.jpg — visão aérea dramática de nuvens espessas iluminadas em tons quentes, com sensação de altitude e profundidade. Usar como referência para a descida entre nuvens e as variações atmosféricas.
+5. 3108.jpg — composição ampla do Sistema Solar com Sol luminoso e planetas em profundidade. Usar como referência cinematográfica para a revelação do sistema, não como mapa científico de escala literal.
+6. 3107.jpg — visão de grande altitude sobre um extenso campo de nuvens e curvatura terrestre. Usar como referência para a passagem entre atmosfera e superfície.
+
+Não usar essas imagens como telas chapadas, fundos estáticos ou substitutos permanentes de cenas 3D. Elas são referências de composição, iluminação, cor, atmosfera e enquadramento. Recriar a experiência com geometria, materiais, texturas e animações reais sempre que tecnicamente possível. Para elementos de referência que não possam ser modelados em 3D no primeiro estágio, usar uma composição híbrida com profundidade e parallax reais, claramente tratada como fallback, nunca fingir que é 3D completo.
+
+1. ABERTURA CINEMATOGRÁFICA AO INICIAR O NEXUS
+
+Ao abrir o NEXUS AXIOM pela primeira vez em uma sessão elegível, apresentar uma abertura de aproximadamente 8 a 10 segundos, com botão PULAR visível e funcional.
+
+Sequência:
+- Começar em espaço profundo, escuro e elegante, sem uma tela preta prolongada.
+- Pequenas estrelas surgem gradualmente em diferentes profundidades.
+- Partículas discretas e poeira espacial criam sensação de escala, sem excesso de brilho.
+- Uma iluminação azul profunda/ciano aparece lentamente no horizonte da cena.
+- O Sol começa a ser revelado a distância, com superfície dinâmica e iluminação controlada.
+- A câmera faz um movimento cinematográfico suave para revelar o Sistema Solar.
+- Os planetas e órbitas aparecem progressivamente, com profundidade e paralaxe.
+- A interface principal do NEXUS AXIOM surge em camadas, sincronizada com a revelação, sem bloquear os corpos celestes.
+- A saudação do criador aparece em momento próprio, com animação tipográfica elegante.
+
+A entrada deve parecer uma sequência cinematográfica contínua, não uma apresentação de slides ou PowerPoint. Evitar cortes secos, excesso de flashes, textos piscando e movimentos que causem enjoo.
+
+A animação deve ser reproduzida conforme a preferência do usuário. Permitir configurar: reproduzir ao iniciar, reproduzir apenas na primeira visita, pular automaticamente, desativar e reproduzir novamente nas configurações. Não obrigar o usuário a assistir em toda abertura.
+
+2. SAUDAÇÃO PERSONALIZADA DO CRIADOR
+
+Exibir exatamente a saudação:
+“Olá, criador do NEXUS.”
+
+Ao lado da saudação, mostrar:
+- Foto de perfil real do usuário autenticado, quando disponível.
+- Identificação: “Discord: Lipex_ttrem7”.
+- Um indicador visual discreto de identidade do criador, se essa informação já existir e estiver validada no backend.
+
+Não inventar fotografia. Priorizar o avatar efetivamente configurado no perfil do NEXUS; quando houver integração Discord autorizada, usar o avatar e nickname que a integração realmente disponibilizar. Se não houver conexão, exibir o nickname fornecido como identificação textual, sem fingir que o Discord está conectado.
+
+DIREÇÃO TIPOGRÁFICA E DE CORES:
+- Não deixar todas as letras em uma cor única.
+- Não usar arco-íris, gradientes multicoloridos em todos os textos ou excesso de neon.
+- Usar branco suave e cinza-claro para a leitura principal.
+- Reservar azul-ciano para palavras-chave e destaques tecnológicos.
+- Usar azul profundo para detalhes secundários.
+- Aplicar violeta apenas em pequenos acentos.
+- Tons dourados/alaranjados devem vir principalmente da luz do Sol e do pôr do sol, não de texto colorido aleatório.
+- Gradiente tipográfico somente em títulos curtos e com contraste suficiente.
+
+A saudação deve aparecer com elegância e permanecer legível em telas pequenas. No mobile, foto e nickname devem caber sem cobrir a cena ou os controles.
+
+3. SISTEMA SOLAR 3D DETALHADO
+
+Criar ou corrigir uma cena tridimensional real do Sistema Solar, incluindo:
+- Sol com superfície dinâmica, granulação, regiões luminosas e corona sutil.
+- Mercúrio, Vênus, Terra e Lua, Marte, cinturão de asteroides, Júpiter, Saturno e seus anéis, Urano e Netuno.
+- Estrelas de fundo, poeira espacial e nebulosas discretas.
+- Planetas com materiais e texturas próprios, rotação e iluminação coerentes.
+- Órbitas animadas suaves e corpos celestes com movimento contínuo.
+- Saturno com anéis com inclinação e transparência adequadas.
+- Júpiter com faixas atmosféricas reconhecíveis.
+- Terra com continentes, oceanos, camada de nuvens independente, atmosfera azul e iluminação dia/noite.
+
+A Terra merece atenção especial: texturas nítidas, continentes reconhecíveis, oceanos com variação de cor, nuvens com movimento independente, borda atmosférica e luzes urbanas noturnas, quando a cena estiver no lado noturno.
+
+Priorizar fontes e assets com licença adequada, como dados científicos públicos da NASA/ESA e texturas próprias autorizadas. Guardar créditos e atribuições necessárias. Não reutilizar assets protegidos sem licença.
+
+A escala astronômica pode ser cinematográfica para caber na tela, mas a composição deve preservar a identidade do Sistema Solar. Não apresentar distâncias/tamanhos visuais ajustados como escala física exata.
+
+4. CÂMERA VIRTUAL E CONTROLES DE VISUALIZAÇÃO
+
+Implementar uma câmera virtual real, capaz de controlar posição, rotação, orientação, campo de visão, distância, trajetória, aceleração e desaceleração.
+
+Permitir:
+- Girar a cena.
+- Aproximar e afastar o Sistema Solar.
+- Selecionar enquadramento amplo.
+- Focar a Terra ou outro planeta.
+- Restaurar câmera original.
+- Controles de toque e mouse.
+- Gestos de pinça para zoom no celular, quando suportados.
+
+Adicionar limites de distância e colisão/controle para evitar que a câmera atravesse planetas acidentalmente. A câmera não deve ficar presa, tremer ou perder o alvo. Todas as trajetórias devem ser suaves e previsíveis.
+
+5. ABRIR O CHAT: VIAGEM DO SISTEMA SOLAR ATÉ A TERRA
+
+Quando o usuário selecionar o Chat, não fazer apenas uma troca seca de página. Executar uma transição cinematográfica por câmera virtual:
+1. A câmera reconhece a Terra na composição.
+2. Orienta-se suavemente para o planeta.
+3. A Terra passa ao centro do enquadramento.
+4. A câmera acelera em direção a ela, com sensação de viagem espacial rápida.
+5. Estrelas e elementos de fundo passam com motion blur moderado e controlado.
+6. A Terra aumenta de tamanho progressivamente.
+7. A atmosfera azul e as nuvens ficam visíveis.
+8. A transição termina em uma das variantes de ambiente abaixo.
+
+O movimento pode ser rápido, mas deve ser confortável, com aceleração e desaceleração cinematográficas. Oferecer modo de transição curta e opção de pular. Não atrasar a abertura funcional do Chat: carregar a interface e o contexto de forma paralela, mantendo o campo de mensagem pronto assim que a transição permitir.
+
+6. VARIANTES DE DESTINO DO CHAT
+
+Implementar duas famílias principais de destino, com seleção automática entre sessões e controle manual do usuário.
+
+VARIANTE A — TERRA VISTA DO ESPAÇO
+- A câmera aproxima-se da Terra e para em um enquadramento orbital amplo.
+- Terra realista, rotação lenta, nuvens animadas e atmosfera luminosa.
+- Iluminação solar lateral, lado noturno com luzes urbanas quando aplicável e estrelas ao fundo.
+- O Chat aparece em primeiro plano, elegante e legível, com transparência moderada.
+- O planeta permanece visível e animado sem competir com as mensagens.
+
+VARIANTE B — DESCIDA ATMOSFÉRICA ATÉ UMA PAISAGEM NATURAL
+A câmera continua a viagem, em sequência contínua:
+A. Aproxima-se da borda atmosférica e atravessa a região azul da atmosfera.
+B. Entra em camadas de nuvens volumétricas, com sombras, luz solar e profundidade.
+C. Passa por uma vista aérea elevada, com nuvens em múltiplas alturas.
+D. Revela aves pequenas ao longe, com trajetórias naturais e baixa densidade; não devem formar enxames artificiais.
+E. Revela aviões distantes e discretos, apenas como elementos de escala; não precisa simular tráfego aéreo complexo.
+F. Mostra oceano com ondas, reflexos e variação de cor.
+G. Revela ilhas, praias, vegetação, litoral e baías.
+H. Mostra uma cidade ao longe, com relevo, vias e luzes coerentes, sem exigir milhares de objetos individuais.
+I. A câmera continua até uma paisagem ampla inspirada na imagem 3130.jpg: montanhas recortadas, vale, lago com ilhas, água refletindo o céu, pequenas construções ao longe, vegetação e um horizonte espetacular.
+J. A câmera desacelera e para num ponto de observação em primeiro plano, com gramado, árvore, folhas, vegetação próxima e visão aberta da montanha e do pôr do sol.
+
+No cenário final:
+- A árvore deve ter movimento orgânico dos galhos e folhas.
+- O gramado e a vegetação devem reagir ao vento.
+- As nuvens devem se deslocar naturalmente.
+- A água deve apresentar movimento e reflexos.
+- Luz, sombras e atmosfera devem mudar conforme horário e clima.
+- Pequenos elementos ambientais podem se mover, mas sem poluição visual.
+
+A paisagem final não pode ser apenas uma fotografia parada com zoom. Deve possuir profundidade 3D, câmera, animações e iluminação dinâmicas. Se a geração completa de terreno 3D for pesada, utilizar cenário híbrido com terreno otimizado, materiais, parallax e objetos próximos realmente 3D. Deixar o nível de fidelidade claramente descrito no relatório.
+
+7. VARIAÇÃO DE TRAJETÓRIA E REPLAY
+
+Criar várias trajetórias cinematográficas: aproximação orbital direta, curva lateral da Terra, pequena órbita antes da descida, entrada atmosférica rápida e descida suave. Variar a trajetória ocasionalmente, sem aleatoriedade caótica.
+
+Variar também o destino: em algumas sessões, deixar a Terra no espaço; em outras, concluir na paisagem natural. Respeitar preferência salva pelo usuário: Automático, Sempre Terra orbital, Sempre paisagem, ou Escolher manualmente.
+
+Evitar repetir a mesma sequência em todas as entradas, mas não mudar o cenário no meio de uma conversa sem motivo. Ao navegar entre outras áreas, preservar o estado do Chat quando tecnicamente possível. Ter ação para repetir a viagem cinematográfica.
+
+8. SISTEMA DINÂMICO DE HORA E CLIMA
+
+O ambiente deve acompanhar, quando permitido e disponível:
+- Hora local do dispositivo ou fuso/cidade selecionados pelo usuário.
+- Condições meteorológicas reais da localização escolhida, por serviço meteorológico configurado.
+
+Permitir localização opcional, sempre solicitando autorização antes de acessá-la. Também permitir escolher cidade manualmente e desativar clima automático. Não coletar nem armazenar coordenadas precisas além do necessário.
+
+Distinguir horário local de clima real: o horário pode ser obtido do dispositivo; chuva, vento, temperatura e tempestade exigem fonte meteorológica atual. Se não houver fonte disponível, usar somente o ciclo dia/noite e permitir seleção manual. Nunca inventar o clima atual.
+
+Modos visuais:
+
+DIA ENSOLARADO:
+- Céu azul, luz solar quente, nuvens claras, sombras coerentes, água refletindo o céu e vegetação iluminada.
+
+PÔR DO SOL:
+- Céu azul/lilás/rosa/laranja/dourado em transição suave, luz rasante, sombras longas, reflexos quentes no lago e montanhas em silhueta parcial.
+
+NOITE:
+- Céu escuro, estrelas e Lua quando apropriado, iluminação distante de cidade, luz ambiente fria e reflexos discretos.
+
+CHUVA:
+- Céu encoberto, nuvens densas, chuva com partículas em perspectiva, vegetação úmida, pequenas poças e reflexos; evitar exagero que esconda a paisagem.
+
+VENTO:
+- Folhas e galhos oscilam, gramado inclina, nuvens deslocam-se mais rapidamente e partículas leves aparecem ocasionalmente.
+
+TEMPESTADE:
+- Nuvens carregadas, chuva intensa, vento e relâmpagos distantes. Evitar flashes repetitivos, estroboscópicos ou excessivos; oferecer opção para reduzir/desativar relâmpagos.
+
+Transições entre condições devem ocorrer gradualmente, sem reiniciar a cena inteira. O modo automático deve usar os dados reais disponíveis e mostrar quando estiver em modo de fallback.
+
+9. CHAT INTEGRADO À CENA
+
+O Chat permanece um produto funcional em primeiro plano, não uma maquete. Preservar integralmente histórico, envio, respostas, anexos, seleção de modelos, estados de carregamento, erros, voz e todas as funcionalidades existentes.
+
+Criar layout legível sobre o ambiente:
+- Painel e mensagens com contraste suficiente.
+- Fundo com transparência controlada e blur moderado.
+- Campo de texto sempre acessível.
+- Botão de envio, anexos e controles existentes preservados.
+- Painel recolhível ou modo foco para apreciar o ambiente.
+- Opção de reduzir efeitos atrás das mensagens.
+- No mobile, acomodar teclado virtual e safe areas sem sobreposição.
+
+O ambiente nunca pode bloquear o uso do Chat nem capturar gestos de rolagem/digitação indevidamente. Quando o usuário interagir com o campo de mensagem, priorizar a interface e suavizar efeitos que atrapalhem a leitura.
+
+10. IDENTIDADE VISUAL DA INTERFACE
+
+Manter estética tecnológica elegante do NEXUS AXIOM: base escura, azul profundo, ciano como destaque, branco suave para texto e toques sutis de violeta. Não colorir todas as letras de uma única cor nem usar arco-íris. Não exagerar no neon, blur ou brilho atrás de parágrafos.
+
+A cena natural precisa ser acolhedora e cinematográfica, não inteiramente azul ou futurista. Respeitar os tons reais do céu, água, montanhas e vegetação. O contraste entre o universo tecnológico e o ambiente terrestre deve ser sofisticado.
+
+11. SOM AMBIENTE OPCIONAL
+
+Preparar suporte opcional a áudio ambiente original ou devidamente licenciado: espaço discreto na abertura; vento, água, pássaros e chuva na paisagem. Não reproduzir automaticamente antes da interação exigida pelo navegador. O usuário deve poder desligar todo o áudio. Não adicionar música protegida ou copiar trilhas de filmes/jogos.
+
+12. DESEMPENHO, GRÁFICOS E MOBILE
+
+O cenário deve funcionar no Android e desktop, com níveis gráficos adaptativos:
+- Automático.
+- Baixo.
+- Médio.
+- Alto.
+- Ultra.
+
+Ajustar resolução de renderização, texturas, sombras, pós-processamento, volumetria, distância de renderização, partículas e nível de detalhe de acordo com capacidade real. Usar carregamento progressivo e descarregar cenas inativas.
+
+FPS: respeitar a taxa real da tela, navegador, GPU e limites de energia. Caso exista seletor de limite de FPS do NEXUS, integrar com ele, sem prometer que 270 FPS será alcançado em todo aparelho. Medir e mostrar FPS real separadamente do limite configurado.
+
+Pausar ou reduzir trabalho quando a aba estiver em segundo plano. Respeitar `prefers-reduced-motion`, permitir desativar câmera, efeitos e ambientes 3D. O Chat precisa continuar responsivo mesmo se o WebGL falhar.
+
+Criar fallback 2D elegante caso WebGL não esteja disponível, mas informar que se trata de modo simplificado. Não mostrar mensagens de cena 3D ativa se a renderização 3D falhou.
+
+13. CONFIGURAÇÕES DO USUÁRIO
+
+Criar em Configurações → Experiência Cinematográfica:
+- Animação de entrada: ativada/desativada.
+- Reproduzir sempre, primeira visita ou nunca.
+- Botão Reproduzir novamente.
+- Transição do Chat: completa, curta ou desativada.
+- Destino: Automático, Terra orbital ou paisagem natural.
+- Trajetória: Automática ou escolher uma opção.
+- Ambiente/clima: Automático ou manual.
+- Localização: cidade selecionada ou localização autorizada.
+- Qualidade gráfica.
+- Intensidade de efeitos e partículas.
+- Som ambiente ligado/desligado.
+- Reduzir movimento.
+- Ocultar cenário atrás do Chat ou modo foco.
+
+Salvar preferências corretamente por usuário. Não sobrescrever escolhas manuais silenciosamente.
+
+14. ARQUITETURA E IMPLEMENTAÇÃO INCREMENTAL
+
+Separar componentes e responsabilidades, de acordo com a arquitetura real:
+- Cena do Sistema Solar.
+- Modelos e materiais planetários.
+- Cena orbital da Terra.
+- Controlador da câmera cinematográfica.
+- Sequenciador de transições.
+- Cena da atmosfera e nuvens.
+- Cena do oceano/litoral/cidade.
+- Cena da paisagem montanhosa.
+- Simulação leve de vegetação/água/aves.
+- Adaptador meteorológico.
+- Interface do Chat.
+- Gerenciador de qualidade e desempenho.
+- Preferências do usuário.
+
+Evitar um único componente monolítico. Usar estados de cena explícitos, por exemplo: `INTRO_SPACE`, `SOLAR_SYSTEM_REVEAL`, `CREATOR_GREETING`, `TRAVEL_TO_EARTH`, `EARTH_ORBIT`, `ATMOSPHERIC_DESCENT`, `LANDSCAPE`, `CHAT_READY`, `FALLBACK_2D` e `ERROR`. Esses estados precisam refletir a cena real.
+
+15. AUDITORIA E CORREÇÃO DA ANIMAÇÃO QUE NÃO APARECE
+
+A animação de entrada já foi solicitada anteriormente e não está aparecendo. Não basta criar outra tela ou adicionar uma imagem. Investigar por que a experiência existente não é iniciada:
+- Condições de montagem/renderização.
+- Rotas e ciclo de inicialização.
+- Feature flags e preferências salvas.
+- Erros de JavaScript e console.
+- WebGL/contexto gráfico.
+- Carregamento de modelos, texturas e fontes.
+- CSS, `display`, `visibility`, opacidade, `z-index` e overlays.
+- Race conditions entre autenticação, perfil, dashboard e animação.
+- Assets com caminhos incorretos.
+- Falhas de inicialização em Android e navegador mobile.
+
+Descobrir se a sequência existe, se está incompleta ou se nunca foi conectada ao fluxo de entrada. Corrigir a causa comprovada e reaproveitar os componentes/assets válidos.
+
+Garantir que a animação não seja ocultada pelo Dashboard nem bloqueada por carregamento opcional. Se a cena falhar, apresentar fallback e permitir abrir o aplicativo normalmente.
+
+16. TESTES E CRITÉRIOS DE ACEITAÇÃO
+
+Testar em Preview real e em dispositivos/viewport mobile e desktop:
+1. Entrada cinematográfica aparece no fluxo correto.
+2. Botão Pular funciona.
+3. Preferências de reprodução são respeitadas.
+4. Saudação “Olá, criador do NEXUS.” aparece.
+5. Avatar real aparece quando existe; fallback não inventa imagem.
+6. Nick `Lipex_ttrem7` aparece sem fingir conexão Discord.
+7. Sistema Solar revela corpos e órbitas com profundidade.
+8. Câmera consegue aproximar e afastar, focar a Terra e restaurar enquadramento.
+9. Abrir Chat inicia a viagem sem quebrar o Chat.
+10. Variante Terra orbital funciona.
+11. Variante de descida atmosférica funciona.
+12. Nuvens e atmosfera têm profundidade e movimento.
+13. Oceano, ilhas e cidade são revelados de forma coerente.
+14. Paisagem montanhosa inspirada na referência 3130.jpg funciona.
+15. Árvore, folhas, gramado, água e nuvens são animados.
+16. Clima automático usa fonte real ou informa fallback.
+17. Dia/noite considera horário e local/fuso escolhidos.
+18. Cenários manuais funcionam.
+19. Configurações gráficas mudam a cena realmente.
+20. FPS medido é distinto do limite configurado.
+21. Modo reduzido e fallback 2D funcionam.
+22. Chat continua utilizável em celular com teclado aberto.
+23. Não há overflow horizontal em viewport de 390 px.
+24. Não há erros críticos no console nem vazamentos progressivos de memória.
+25. Navegar para fora do Chat e voltar preserva o estado esperado.
+
+Não considerar pronto apenas porque uma captura de tela parece bonita. Testar as transições em movimento e a funcionalidade de ponta a ponta.
+
+17. ORDEM DE TRABALHO
+
+FASE 0 — Diagnóstico da implementação atual e causa da animação ausente.
+FASE 1 — Auditoria de arquitetura, renderer, assets, autenticação e Chat.
+FASE 2 — Corrigir e ativar a abertura cinematográfica e a saudação.
+FASE 3 — Sistema Solar 3D, câmera e controles de zoom/distância.
+FASE 4 — Viagem cinematográfica até a Terra e variante orbital.
+FASE 5 — Descida atmosférica e paisagem natural montanhosa.
+FASE 6 — Água, vegetação, aves e elementos ambientais animados.
+FASE 7 — Hora local, clima real opcional e variações manuais.
+FASE 8 — Integração do Chat, fallback, otimização mobile e configurações.
+FASE 9 — Testes, correções e relatório.
+
+Primeiro entregar um diagnóstico objetivo e a matriz de recursos `IMPLEMENTADO`, `PARCIAL`, `BLOQUEADO_POR_INFRA`, `PLANEJADO`. Implementar incrementalmente, sem abandonar nenhum requisito. Se a ferramenta não puder concluir todas as fases em uma execução, registrar o que foi efetivamente entregue e o que permanece pendente; não substituir funcionalidades por mockups.
+
+18. PROTEÇÃO DO PROJETO E RELATÓRIO FINAL
+
+- Trabalhar em branch isolada.
+- Preservar a versão estável.
+- Não apagar dados nem assets válidos.
+- Não fazer merge nem publicar em produção sem aprovação explícita.
+- Não expor segredos em logs ou frontend.
+- Não declarar teste aprovado sem executá-lo.
+
+Relatório final:
+1. Diagnóstico da animação que não aparecia e causa encontrada.
+2. Arquivos alterados.
+3. Componentes e cenas implementados.
+4. Como acionar/repetir/pular a animação.
+5. Estado do Sistema Solar e câmera.
+6. Estado das duas variantes de chegada ao Chat.
+7. Estado do ambiente montanhoso e elementos animados.
+8. Fonte meteorológica e permissões necessárias, ou fallback utilizado.
+9. Qualidade gráfica e FPS realmente medidos nos dispositivos testados.
+10. Testes aprovados, falhos, não executados e bloqueados.
+11. Limitações técnicas restantes e próximos passos.
+
+RESULTADO ESPERADO
+O NEXUS AXIOM deve ter uma abertura cinematográfica espacial, uma saudação personalizada e uma viagem imersiva do Sistema Solar até a Terra. O Chat poderá ter como fundo a Terra vista do espaço ou uma paisagem natural exuberante inspirada na imagem 3130.jpg, com montanhas, lago, ilhas, céu, gramado, árvore, nuvens, água e clima dinâmicos.
+
+Quero uma experiência viva, elegante, detalhada e realmente interativa — não apenas um fundo bonito. Preserve a usabilidade, a performance e todas as funcionalidades atuais do NEXUS AXIOM.

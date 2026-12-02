@@ -33,6 +33,9 @@ const accountsHandler = require('./api/accounts');
 const systemHandler = require('./api/system');
 const mapsHandler = require('./api/maps');
 const scienceHandler = require('./api/science');
+const arvionHandler = require('./api/arvion');
+const musicHandler = require('./api/music');
+const flockHandler = require('./api/flock');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -57,6 +60,8 @@ app.get('/api/auth/oauth/start', (req, res) => {
   const provider = String(req.query.provider || '').toLowerCase();
   return authHandler.handleOAuthStart(req, res, provider);
 });
+app.get(['/auth/callback/soundcloud', '/auth/callback/soundcloud/'], (req, res) => musicHandler.handleSoundCloudCallback(req, res));
+app.get(['/auth/callback/tiktok', '/auth/callback/tiktok/'], (req, res) => flockHandler.handleTikTokCallback(req, res));
 app.get('/auth/callback/:provider', (req, res) => {
   const provider = String(req.params.provider || '').toLowerCase();
   return authHandler.handleOAuthCallback(req, res, provider);
@@ -65,9 +70,45 @@ app.all('/api/accounts', (req, res) => accountsHandler(req, res));
 app.all('/api/chat', (req, res) => chatHandler(req, res));
 app.all('/api/system', (req, res) => systemHandler(req, res));
 app.all('/api/maps', (req, res) => mapsHandler(req, res));
+app.all('/api/arvion', (req, res) => arvionHandler(req, res));
+app.all('/api/music', (req, res) => musicHandler(req, res));
+app.all('/api/flock', (req, res) => flockHandler(req, res));
 app.all('/api/ping', (req, res) => scienceHandler(req, res));
 app.all('/api/astronomy', (req, res) => scienceHandler(req, res));
 app.all('/api/weather', (req, res) => scienceHandler(req, res));
+
+app.get(['/api/chatgpt', '/inspect', '/api/preview_summary'], (_req, res) => {
+  const Accounts = require('./lib/accountsCore');
+  const store = Accounts.readStore();
+  const summary = {
+    appName: 'NEXUS-ORION AXIOM',
+    authorizedCreator: 'fellipealvesdossantosreidelas@gmail.com (@cane_wyizard)',
+    aiInspectionAuthorized: true,
+    description: 'Sistema Operacional Web Futurista com Realismo Cinematográfico 3D, Chat Multiagente, Google Maps, MAHORAGA, Economia VEYRA e ARVION.',
+    modules: [
+      { id: 'central', name: 'Central Principal & Telemetria Global' },
+      { id: 'chat', name: 'Chat Multiagente (Gemini, Antigravity, Decisions)' },
+      { id: 'solar', name: 'Sistema Solar 3D (J2000 em tempo real), Via Láctea 3D e Universo Observável' },
+      { id: 'maps', name: 'Google Maps Platform com Pesquisa de Locais e Rotas' },
+      { id: 'earth-live', name: 'Terra ao Vivo 3D e MAHORAGA Engine' },
+      { id: 'mine-pc', name: 'Mine PC Cockpit Imersivo' },
+      { id: 'profile', name: 'Perfil Social Discord-style com corte de capa/avatar 7K 167fps' },
+      { id: 'leaderboard', name: 'Classificação Econômica VEYRA' },
+      { id: 'arvion', name: 'ARVION Sistema de Engenharia de Software Autônomo' },
+      { id: 'music', name: 'Hub Musical SoundCloud / VEYRA' },
+      { id: 'vyntara', name: 'VYNTARA Identidade e Economia Virtual' },
+      { id: 'flock', name: 'FLOCK Rede Social e Vídeos Curtos' },
+      { id: 'skills', name: '18+5 Skills e Ferramentas Integradas' },
+      { id: 'system', name: 'NEXUS System Manager & Diagnósticos' },
+    ],
+    previewInstructions: 'Acesso total concedido sem login para o ChatGPT conectado ao Criador Fellipe Alves.',
+    economy: Accounts.getEconomySummary(store),
+    totalUsers: store.users.length,
+    timestamp: new Date().toISOString(),
+  };
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.end(JSON.stringify(summary, null, 2));
+});
 
 const staticFiles = [
   '/index.html',

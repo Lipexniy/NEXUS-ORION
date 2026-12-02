@@ -212,6 +212,32 @@ module.exports = async function handler(req, res) {
       });
     }
 
+    if (action === 'economy_admin') {
+      if (!currentUser) return sendJson(res, 401, { error: 'Autenticação necessária.' });
+      if (!Accounts.isVerifiedCreatorUser(currentUser)) {
+        return sendJson(res, 403, { error: 'Acesso negado: permissão administrativa exclusiva do Criador verificado.' });
+      }
+      return sendJson(res, 200, {
+        ok: true,
+        economy: Accounts.getEconomySummary(store),
+        selfBalance: Math.max(0, Number(currentUser.veyra?.balance || 0)),
+      });
+    }
+
+    if (action === 'search_players') {
+      if (!currentUser) return sendJson(res, 401, { error: 'Autenticação necessária.' });
+      if (!Accounts.isVerifiedCreatorUser(currentUser)) {
+        return sendJson(res, 403, { error: 'Acesso negado: pesquisa administrativa restrita ao Criador verificado.' });
+      }
+      const q = url.searchParams.get('q') || '';
+      const includeSelf = url.searchParams.get('includeSelf') !== '0';
+      const players = Accounts.searchPlayers(store, q, {
+        limit: 20,
+        excludeUserId: includeSelf ? null : currentUser.id,
+      });
+      return sendJson(res, 200, { ok: true, players });
+    }
+
     return sendJson(res, 400, { error: 'Ação GET inválida.' });
   }
 
@@ -369,6 +395,43 @@ module.exports = async function handler(req, res) {
       ok: true,
       user: Accounts.toPrivateProfile(store.users[idx]),
     });
+  }
+
+  if (postAction === 'admin_set_veyra') {
+    try {
+      const result = Accounts.adminSetVeyraBalance(store, user, body);
+      Accounts.writeStore(store);
+      const updatedActor = store.users.find((u) => u.id === user.id);
+      return sendJson(res, 200, {
+        ok: true,
+        ...result,
+        user: Accounts.toPrivateProfile(updatedActor),
+      });
+    } catch (err) {
+      const code = /Acesso negado/i.test(err.message)
+        ? 403
+        : (/não encontrad/i.test(err.message) ? 404 : 400);
+      return sendJson(res, code, { error: err.message });
+    }
+  }
+
+  if (postAction === 'admin_transfer_veyra') {
+    try {
+      const result = Accounts.transferVeyra(store, user, body);
+      Accounts.writeStore(store);
+      return sendJson(res, 200, {
+        ok: true,
+        entry: result.entry,
+        economy: result.economy,
+        user: result.sender,
+        recipient: result.recipient,
+      });
+    } catch (err) {
+      const code = /Acesso negado/i.test(err.message)
+        ? 403
+        : (/não encontrad/i.test(err.message) ? 404 : 400);
+      return sendJson(res, code, { error: err.message });
+    }
   }
 
   return sendJson(res, 400, { error: 'Ação POST desconhecida.' });

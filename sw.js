@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nexus-orion-shell-v11';
+const CACHE_NAME = 'nexus-orion-shell-v14';
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -7,6 +7,7 @@ const APP_SHELL = [
   '/lib/orionCore.js',
   '/lib/stateObserver.js',
   '/lib/nexusTelemetry.js',
+  '/lib/voiceCore.js',
   '/modules/earthGlobe.js',
   '/modules/minePc.js',
   '/modules/accountsUi.js',
@@ -16,6 +17,9 @@ const APP_SHELL = [
   '/modules/solarSystem.js',
   '/modules/mahoraga.js',
   '/modules/nexusExtras.js',
+  '/modules/arvionPanel.js',
+  '/modules/musicHub.js',
+  '/modules/flockUi.js',
   '/vendor/topojson-client/topojson-client.min.js',
   '/vendor/world-atlas/land-50m.json',
   '/vendor/world-atlas/countries-110m.json',

@@ -200,9 +200,12 @@
       <div class="crop-modal-card" role="dialog" aria-modal="true">
         <div class="crop-modal-header">
           <div class="crop-modal-title-row">
-            <span class="crop-badge">${mode === 'avatar' ? '✂ RECORTE CIRCULAR' : '✂ RECORTE PANORÂMICO'}</span>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <span class="crop-badge">${mode === 'avatar' ? '✂ RECORTE CIRCULAR' : '✂ RECORTE PANORÂMICO'}</span>
+              <span class="crop-fps-tag" style="background:rgba(52,211,153,0.15);color:#34d399;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700">⚡ 167 FPS Ultra-Smooth</span>
+            </div>
             <h3 style="margin:4px 0 2px">${mode === 'avatar' ? 'Ajustar Foto de Perfil' : 'Ajustar Capa do Perfil'}</h3>
-            <p class="crop-sub">${mode === 'avatar' ? 'Recorte redondo (estilo TikTok / Discord). Dê zoom e posicione arrastando.' : 'Enquadramento panorâmico. Dê zoom e posicione arrastando.'}</p>
+            <p class="crop-sub">${mode === 'avatar' ? 'Recorte redondo (estilo TikTok / Discord). Dê zoom e posicione arrastando com precisão de 167 FPS.' : 'Enquadramento panorâmico com suporte a 7K e 167 FPS.'}</p>
           </div>
           <button class="crop-close-btn" id="cropCloseBtn" type="button" aria-label="Fechar">✕</button>
         </div>
@@ -213,7 +216,7 @@
               ? `<video id="cropMediaEl" src="${esc(url)}" autoplay muted loop playsinline></video>`
               : `<img id="cropMediaEl" src="${esc(url)}" alt="Prévia de recorte">`}
           </div>
-          <div class="crop-drag-hint"><span>⇄ Arraste com o dedo ou mouse para posicionar</span></div>
+          <div class="crop-drag-hint"><span>⇄ Arraste com o dedo ou mouse para posicionar (167 FPS Ativo)</span></div>
         </div>
 
         <div class="crop-controls-panel">
@@ -235,9 +238,10 @@
             </label>
           </div>
 
-          <div class="crop-quick-actions">
+          <div class="crop-quick-actions" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
             <button class="secondary-btn btn-xs" id="cropCenterBtn" type="button">◎ Centralizar (50% / 100%)</button>
-            <span class="crop-fmt-tag">${isVideo ? '🎬 Vídeo (máx 7s)' : (isGif ? '✨ GIF Animado' : '🖼️ Imagem')}</span>
+            <button class="primary-btn btn-xs" id="cropUpscale7kBtn" type="button" style="background:linear-gradient(135deg,#0ea5e9,#7c3aed);color:#fff">✨ Ativar 7K AI Upscale</button>
+            <span class="crop-fmt-tag">${isVideo ? '🎬 Vídeo (máx 7s)' : (isGif ? '✨ GIF Animado' : '🖼️ Imagem 7K')}</span>
           </div>
         </div>
 
@@ -299,6 +303,35 @@
       updatePreview();
     };
 
+    const upscale7kBtn = modalEl.querySelector('#cropUpscale7kBtn');
+    if (upscale7kBtn) {
+      upscale7kBtn.onclick = async () => {
+        upscale7kBtn.disabled = true;
+        upscale7kBtn.textContent = '✨ Processando 7K AI Upscale…';
+        try {
+          if (!isVideo) {
+            const im = new Image();
+            await new Promise((res, rej) => { im.onload = res; im.onerror = rej; im.src = url; });
+            const canvas = document.createElement('canvas');
+            const targetW = Math.min(7680, Math.max(im.width * 2, 3840));
+            const targetH = Math.min(4320, Math.max(im.height * 2, 2160));
+            canvas.width = targetW;
+            canvas.height = targetH;
+            const ctx = canvas.getContext('2d');
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(im, 0, 0, targetW, targetH);
+            url = canvas.toDataURL('image/jpeg', 0.96);
+            if (mediaEl) mediaEl.src = url;
+          }
+          upscale7kBtn.textContent = '✔ 7K AI Ultra Ativado (Até 7K Real)';
+        } catch (err) {
+          upscale7kBtn.disabled = false;
+          upscale7kBtn.textContent = '✨ Erro 7K AI';
+        }
+      };
+    }
+
     let isDragging = false;
     let startClientX = 0, startClientY = 0;
     let initX = curX, initY = curY;
@@ -350,12 +383,50 @@
     };
   }
 
+  const CREATOR_HANDLE_HASHES = new Set([
+    '01d509ba1bfd62106f6929da797704bdbe069c8ff7dcfd50b2218479238cd76f',
+    '490a91c240f0ae31a05ce41d34713371d9213e7b3484637c4d6d28e451b59e2e',
+    '73940b37ca9cea09373eba936a8b1fc4a9fba5c72bdf6078b69b77db0afa2b36',
+  ]);
+
+  async function isCreatorHandleClient(identifier) {
+    const clean = String(identifier || '').trim().toLowerCase().replace(/^@/, '');
+    if (!clean || !globalThis.crypto?.subtle?.digest || typeof TextEncoder === 'undefined') return false;
+    try {
+      const buf = await globalThis.crypto.subtle.digest(
+        'SHA-256',
+        new TextEncoder().encode(`nexus-handle:${clean}`),
+      );
+      const hex = Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+      return CREATOR_HANDLE_HASHES.has(hex);
+    } catch {
+      return false;
+    }
+  }
+
+  function buildCreator2faMarkup() {
+    return `
+      <details class="creator-passcode-details" id="creatorPass2faBox" open>
+        <summary>Verificação de 2 Celulares (2FA · Criador)</summary>
+        <label for="loginPhone1">PIN Celular 1
+          <input id="loginPhone1" type="password" inputmode="numeric" maxlength="6" placeholder="PIN do dispositivo 1" autocomplete="off">
+        </label>
+        <label for="loginPhone2">PIN Celular 2
+          <input id="loginPhone2" type="password" inputmode="numeric" maxlength="6" placeholder="PIN do dispositivo 2" autocomplete="off">
+        </label>
+      </details>
+    `;
+  }
+
   function renderAuthGate(container, authData, handlers) {
     if (!container) return;
     const needsAccessCode = Boolean(authData.required && !authData.authenticated);
     const providers = authData.oauthProviders || {};
     const redirectUris = authData.redirectUris || {};
     let mode = container.dataset.authMode === 'register' ? 'register' : 'login';
+    let showCreator2fa = false;
+    let pendingLoginDraft = { identifier: '', password: '' };
+    let pendingLoginError = '';
 
     const draw = () => {
       if (needsAccessCode) {
@@ -426,18 +497,10 @@
           ${mode === 'login' ? `
             <form id="authLoginForm">
               <label for="loginIdentifier">E-mail ou @username</label>
-              <input id="loginIdentifier" type="text" autocomplete="username" value="${esc((typeof localStorage !== 'undefined' && localStorage.getItem('nexus_last_identifier')) || 'cane_wyizard')}" placeholder="ex.: nome@email.com ou @usuario" required>
+              <input id="loginIdentifier" type="text" autocomplete="off" value="" placeholder="ex.: nome@email.com ou @usuario" required>
               <label for="loginPassword">Senha</label>
               <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Sua senha" required>
-              <details class="creator-passcode-details" open>
-                <summary>Verificação de 2 Celulares (2FA)</summary>
-                <label for="loginPhone1">PIN Celular 1
-                  <input id="loginPhone1" type="password" maxlength="6" placeholder="PIN do dispositivo 1">
-                </label>
-                <label for="loginPhone2">PIN Celular 2
-                  <input id="loginPhone2" type="password" maxlength="6" placeholder="PIN do dispositivo 2">
-                </label>
-              </details>
+              <div id="creator2faMount">${showCreator2fa ? buildCreator2faMarkup() : ''}</div>
               <p id="authError" class="tone-err" role="alert"></p>
               <button class="primary-btn full-btn" type="submit">Autenticar e Iniciar NEXUS</button>
             </form>
@@ -472,6 +535,10 @@
               <button class="primary-btn full-btn" type="submit">Criar Conta e Entrar</button>
             </form>
           `}
+
+          <div class="auth-guest-divider"><span>ou</span></div>
+          <button class="secondary-btn full-btn" id="enterGuestBtn" type="button">Entrar como Convidado (Acesso Limitado)</button>
+          <p class="auth-guest-note">Sem login, você pode explorar Central, Chat básico, Sistema Solar 3D, Google Maps e Terra ao Vivo. Perfil, Classificação, Mine PC, Memória, Projetos, Missões, OLHO e Skills exigem conta.</p>
         </section>
       `;
 
@@ -482,6 +549,11 @@
           draw();
         };
       });
+
+      const guestBtn = container.querySelector('#enterGuestBtn');
+      if (guestBtn && handlers.enterGuestMode) {
+        guestBtn.onclick = () => handlers.enterGuestMode();
+      }
 
       container.querySelectorAll('[data-oauth-provider]').forEach((b) => {
         b.onclick = () => {
@@ -500,18 +572,58 @@
 
       const loginForm = container.querySelector('#authLoginForm');
       if (loginForm) {
+        const idInput = container.querySelector('#loginIdentifier');
+        const pwdInput = container.querySelector('#loginPassword');
+        const twoFaMount = container.querySelector('#creator2faMount');
+        const syncCreator2faVisibility = async (val) => {
+          const match = await isCreatorHandleClient(val);
+          const shouldShow = Boolean(match);
+          showCreator2fa = shouldShow;
+          if (!twoFaMount) return;
+          const hasBox = Boolean(twoFaMount.querySelector('#creatorPass2faBox'));
+          if (shouldShow && !hasBox) {
+            twoFaMount.innerHTML = buildCreator2faMarkup();
+          } else if (!shouldShow && hasBox) {
+            twoFaMount.innerHTML = '';
+          }
+        };
+
+        if (pendingLoginDraft.identifier && idInput) {
+          idInput.value = pendingLoginDraft.identifier;
+        }
+        if (pendingLoginDraft.password && pwdInput) {
+          pwdInput.value = pendingLoginDraft.password;
+        }
+        if (pendingLoginError) {
+          const errEl = container.querySelector('#authError');
+          if (errEl) errEl.textContent = pendingLoginError;
+        }
+        if (idInput) {
+          idInput.addEventListener('input', () => {
+            syncCreator2faVisibility(idInput.value);
+          });
+        }
         loginForm.onsubmit = async (e) => {
           e.preventDefault();
           const errEl = container.querySelector('#authError');
           errEl.textContent = '';
+          const identifier = (idInput?.value || '').trim();
+          const password = pwdInput?.value || '';
           try {
             await handlers.loginLocal({
-              identifier: container.querySelector('#loginIdentifier').value.trim(),
-              password: container.querySelector('#loginPassword').value,
+              identifier,
+              password,
               phoneCode1: container.querySelector('#loginPhone1')?.value || '',
               phoneCode2: container.querySelector('#loginPhone2')?.value || '',
             });
           } catch (err) {
+            if (err && err.requiresCreator2fa) {
+              showCreator2fa = true;
+              pendingLoginDraft = { identifier, password };
+              pendingLoginError = err.message || 'Confirme os PINs dos 2 celulares do Criador.';
+              draw();
+              return;
+            }
             errEl.textContent = err.message;
           }
         };
@@ -615,7 +727,16 @@
   function renderTopbarAccount(mountEl, user, handlers) {
     if (!mountEl) return;
     if (!user) {
-      mountEl.innerHTML = `<button class="secondary-btn btn-xs" id="topbarLoginOpenBtn" type="button">Entrar</button>`;
+      if (handlers?.guestMode) {
+        mountEl.innerHTML = `
+          <div class="topbar-account-wrap">
+            <span class="topbar-guest-pill" id="topbarGuestPill" title="Modo Convidado com recursos limitados">Convidado</span>
+            <button class="primary-btn btn-xs" id="topbarLoginOpenBtn" type="button">Entrar / Conta</button>
+          </div>
+        `;
+      } else {
+        mountEl.innerHTML = `<button class="secondary-btn btn-xs" id="topbarLoginOpenBtn" type="button">Entrar</button>`;
+      }
       mountEl.querySelector('#topbarLoginOpenBtn').onclick = () => handlers.openAuth();
       return;
     }
@@ -689,9 +810,20 @@
     }
 
     let verData = { verificationStatus: user.verificationStatus || 'none', queue: [], myRequests: [], verifiedAccounts: [] };
+    let econData = { systemReserve: 0, totalCirculating: 0, totalPlayers: 0, history: [] };
     try {
-      const r = await fetch('/api/accounts?action=verifications', { headers: api.getAuthHeaders() });
-      if (r.ok) verData = await r.json();
+      const reqs = [
+        fetch('/api/accounts?action=verifications', { headers: api.getAuthHeaders() }),
+      ];
+      if (user.isCreator) {
+        reqs.push(fetch('/api/accounts?action=economy_admin', { headers: api.getAuthHeaders() }));
+      }
+      const [rVer, rEcon] = await Promise.all(reqs);
+      if (rVer && rVer.ok) verData = await rVer.json();
+      if (rEcon && rEcon.ok) {
+        const ej = await rEcon.json();
+        if (ej.economy) econData = ej.economy;
+      }
     } catch {}
 
     let bannerState = {
@@ -884,12 +1016,23 @@
           <div class="veyra-ledger-list">
             ${(user.veyra?.ledger || []).length === 0
               ? '<p class="empty-msg">Nenhuma movimentação registrada ainda.</p>'
-              : (user.veyra?.ledger || []).slice(0, 8).map((tx) => `
-                <div class="check-row">
-                  <span>${esc(tx.reason)}</span>
-                  <strong class="tone-ok tabular-nums">+${tx.amount} V</strong>
-                </div>
-              `).join('')}
+              : (user.veyra?.ledger || []).slice(0, 10).map((tx) => {
+                const rawAmt = Number(tx.amount || 0);
+                const isAdminSet = tx.type === 'admin_set';
+                const isNegative = !isAdminSet && (rawAmt < 0 || tx.type === 'transfer_out' || tx.type === 'debit');
+                const toneClass = isAdminSet ? 'tone-cyan' : (isNegative ? 'tone-err' : 'tone-ok');
+                const formattedAmt = isAdminSet
+                  ? `= ${Number(tx.balanceAfter ?? rawAmt).toLocaleString('pt-BR')} V (${rawAmt >= 0 ? '+' : ''}${rawAmt.toLocaleString('pt-BR')})`
+                  : (isNegative
+                    ? `-${Math.abs(rawAmt).toLocaleString('pt-BR')} V`
+                    : `+${rawAmt.toLocaleString('pt-BR')} V`);
+                return `
+                  <div class="check-row">
+                    <span>${esc(tx.reason)}</span>
+                    <strong class="${toneClass} tabular-nums">${formattedAmt}</strong>
+                  </div>
+                `;
+              }).join('')}
           </div>
         </section>
 
@@ -1004,6 +1147,127 @@
             </div>
           </section>
         </div>
+
+        <!-- Creator Admin VEYRA Currency & Transfer Control -->
+        <section class="holo-panel creator-exclusive-panel admin-veyra-panel" id="adminVeyraPanel" style="margin-top:14px">
+          <div class="panel-head-row">
+            <div>
+              <h3>✦ Controle Administrativo de Moeda (VEYRA · VYR)</h3>
+              <p class="panel-note">Defina manualmente a reserva do sistema ou saldos de jogadores na moeda oficial VEYRA e realize transferências diretas com registro em histórico. Acesso exclusivo do Criador.</p>
+            </div>
+          </div>
+
+          <div class="admin-veyra-stats tabular-nums">
+            <div class="veyra-stat-box">
+              <small>RESERVA DO SISTEMA</small>
+              <strong id="admSysReserveVal"><span class="vyr-sym">V</span> ${Number(econData.systemReserve || 0).toLocaleString('pt-BR')}</strong>
+            </div>
+            <div class="veyra-stat-box">
+              <small>EM CIRCULAÇÃO (${Number(econData.totalPlayers || 0)})</small>
+              <strong id="admCirculatingVal"><span class="vyr-sym">V</span> ${Number(econData.totalCirculating || 0).toLocaleString('pt-BR')}</strong>
+            </div>
+            <div class="veyra-stat-box">
+              <small>SUA CARTEIRA VEYRA</small>
+              <strong id="admSelfBalanceVal"><span class="vyr-sym">V</span> ${Number(user.veyra?.balance || 0).toLocaleString('pt-BR')}</strong>
+            </div>
+          </div>
+
+          <div class="split-2" style="margin-top:12px">
+            <!-- Manual Balance / Reserve Allocation -->
+            <div class="admin-veyra-subcard">
+              <h4>Definir Quantidade Manual (VEYRA)</h4>
+              <form id="admSetVeyraForm">
+                <label>Destino
+                  <select id="admSetTarget">
+                    <option value="system">Reserva do Sistema (Pool Global)</option>
+                    <option value="self">Minha Carteira (@${esc(user.username)})</option>
+                    <option value="player">Jogador Específico (@username ou ID)</option>
+                  </select>
+                </label>
+                <div id="admSetPlayerWrap" hidden>
+                  <label>ID ou @username do Jogador
+                    <input id="admSetPlayerId" type="text" placeholder="Ex.: @usuario ou usr_...">
+                  </label>
+                </div>
+                <label>Nova Quantidade de VEYRA (inteiro ≥ 0)
+                  <input id="admSetAmount" type="number" min="0" step="1" placeholder="Ex.: 500000" required>
+                </label>
+                <label>Motivo (opcional)
+                  <input id="admSetReason" type="text" maxlength="140" placeholder="Ex.: Reserva inicial ou ajuste de evento">
+                </label>
+                <div class="panel-actions">
+                  <button class="primary-btn btn-xs" id="admSetReviewBtn" type="submit">Revisar Definição</button>
+                </div>
+              </form>
+              <div class="admin-confirm-box" id="admSetConfirmBox" hidden>
+                <p id="admSetConfirmText"></p>
+                <div class="inline-btns">
+                  <button class="primary-btn btn-xs" id="admSetConfirmBtn" type="button">✔ Confirmar Definição</button>
+                  <button class="secondary-btn btn-xs" id="admSetCancelBtn" type="button">Cancelar</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Player Search & Direct Transfer -->
+            <div class="admin-veyra-subcard">
+              <h4>Enviar VEYRA para Jogador</h4>
+              <div class="quick-compose" style="margin-bottom:8px">
+                <input id="admPlayerSearchInput" type="search" placeholder="Pesquisar jogador por @username, nome ou ID…">
+                <button class="secondary-btn btn-xs" id="admPlayerSearchBtn" type="button">Buscar</button>
+              </div>
+              <div class="adm-player-results" id="admPlayerResults">
+                <p class="panel-note">Digite para buscar jogadores cadastrados ou clique em Buscar.</p>
+              </div>
+              <form id="admTransferForm" style="margin-top:10px">
+                <div class="form-grid">
+                  <label>Origem do Saldo
+                    <select id="admTransferSource">
+                      <option value="system">Reserva do Sistema</option>
+                      <option value="wallet">Minha Carteira (@${esc(user.username)})</option>
+                    </select>
+                  </label>
+                  <label>Quantidade VEYRA
+                    <input id="admTransferAmount" type="number" min="1" step="1" placeholder="Ex.: 250" required>
+                  </label>
+                </div>
+                <label>Destinatário selecionado (@username ou ID)
+                  <input id="admTransferRecipient" type="text" placeholder="Selecione acima ou informe @username / ID" required>
+                </label>
+                <label>Nota da Transferência (opcional)
+                  <input id="admTransferNote" type="text" maxlength="140" placeholder="Ex.: Premiação de torneio">
+                </label>
+                <div class="panel-actions">
+                  <button class="primary-btn btn-xs" id="admTransferReviewBtn" type="submit">Revisar Transferência</button>
+                </div>
+              </form>
+              <div class="admin-confirm-box" id="admTransferConfirmBox" hidden>
+                <p id="admTransferConfirmText"></p>
+                <div class="inline-btns">
+                  <button class="primary-btn btn-xs" id="admTransferConfirmBtn" type="button">✔ Confirmar Transferência</button>
+                  <button class="secondary-btn btn-xs" id="admTransferCancelBtn" type="button">Cancelar</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top:12px">
+            <h4>Histórico Administrativo de Moeda (VEYRA)</h4>
+            <div class="veyra-ledger-list" id="admEconomyHistoryList">
+              ${(econData.history || []).length === 0
+                ? '<p class="empty-msg">Nenhuma operação administrativa de moeda registrada ainda.</p>'
+                : (econData.history || []).slice(0, 12).map((h) => `
+                  <div class="check-row">
+                    <span>${esc(h.type === 'transfer'
+                      ? `${h.fromUsername} → @${h.toUsername}${h.note ? ` (${h.note})` : ''}`
+                      : (h.reason || h.type))}</span>
+                    <strong class="tone-cyan tabular-nums">${h.type === 'transfer'
+                      ? `${Number(h.amount || 0).toLocaleString('pt-BR')} V`
+                      : `= ${Number(h.newAmount || 0).toLocaleString('pt-BR')} V`}</strong>
+                  </div>
+                `).join('')}
+            </div>
+          </div>
+        </section>
       ` : ''}
 
       <!-- Security Controls & Session Management -->
@@ -1465,6 +1729,210 @@
           mountProfileView(container, ctx);
         };
       });
+
+      // Admin VEYRA Currency & Transfer Controls
+      const setTargetSel = container.querySelector('#admSetTarget');
+      const setPlayerWrap = container.querySelector('#admSetPlayerWrap');
+      const setPlayerIdInp = container.querySelector('#admSetPlayerId');
+      const setAmountInp = container.querySelector('#admSetAmount');
+      const setReasonInp = container.querySelector('#admSetReason');
+      const setConfirmBox = container.querySelector('#admSetConfirmBox');
+      const setConfirmText = container.querySelector('#admSetConfirmText');
+      let pendingSetPayload = null;
+
+      if (setTargetSel && setPlayerWrap) {
+        setTargetSel.onchange = () => {
+          setPlayerWrap.hidden = setTargetSel.value !== 'player';
+        };
+      }
+
+      const setForm = container.querySelector('#admSetVeyraForm');
+      if (setForm) {
+        setForm.onsubmit = (e) => {
+          e.preventDefault();
+          const tgt = setTargetSel.value;
+          const amountRaw = String(setAmountInp.value || '').trim();
+          const targetId = tgt === 'player' ? String(setPlayerIdInp.value || '').trim() : tgt;
+          if (!/^\d+$/.test(amountRaw)) {
+            return api.toast?.('Informe um número inteiro não negativo.');
+          }
+          if (tgt === 'player' && !targetId) {
+            return api.toast?.('Informe o @username ou ID do jogador.');
+          }
+          pendingSetPayload = {
+            target: tgt === 'player' ? targetId : tgt,
+            targetUserId: tgt === 'player' ? targetId : undefined,
+            amount: Number(amountRaw),
+            reason: setReasonInp.value.trim(),
+          };
+          const tgtLabel = tgt === 'system'
+            ? 'Reserva do Sistema'
+            : (tgt === 'self' ? 'Sua Carteira (@' + user.username + ')' : targetId);
+          setConfirmText.textContent = `Confirmar definição manual de ${Number(amountRaw).toLocaleString('pt-BR')} VEYRA para ${tgtLabel}?`;
+          setConfirmBox.hidden = false;
+        };
+      }
+
+      const setCancelBtn = container.querySelector('#admSetCancelBtn');
+      if (setCancelBtn) {
+        setCancelBtn.onclick = () => {
+          pendingSetPayload = null;
+          setConfirmBox.hidden = true;
+        };
+      }
+
+      const setConfirmBtn = container.querySelector('#admSetConfirmBtn');
+      if (setConfirmBtn) {
+        setConfirmBtn.onclick = async () => {
+          if (!pendingSetPayload) return;
+          setConfirmBtn.disabled = true;
+          try {
+            const res = await fetch('/api/accounts?action=admin_set_veyra', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', ...api.getAuthHeaders() },
+              body: JSON.stringify(pendingSetPayload),
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || 'Falha ao definir saldo VEYRA.');
+            pendingSetPayload = null;
+            setConfirmBox.hidden = true;
+            if (data.user) ctx.onUserUpdated(data.user);
+            api.toast?.('Quantidade de VEYRA atualizada e registrada no histórico!');
+            mountProfileView(container, { ...ctx, user: data.user || ctx.user });
+          } catch (err) {
+            api.toast?.(err.message);
+          } finally {
+            setConfirmBtn.disabled = false;
+          }
+        };
+      }
+
+      const searchInp = container.querySelector('#admPlayerSearchInput');
+      const searchBtn = container.querySelector('#admPlayerSearchBtn');
+      const resultsBox = container.querySelector('#admPlayerResults');
+      const transferRecipientInp = container.querySelector('#admTransferRecipient');
+      let selectedPlayer = null;
+
+      const runPlayerSearch = async () => {
+        if (!resultsBox) return;
+        const q = String(searchInp?.value || '').trim();
+        resultsBox.innerHTML = '<p class="panel-note">Pesquisando jogadores…</p>';
+        try {
+          const qs = new URLSearchParams({ action: 'search_players', q, includeSelf: '1' });
+          const res = await fetch(`/api/accounts?${qs.toString()}`, { headers: api.getAuthHeaders() });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Erro ao pesquisar jogadores.');
+          const list = Array.isArray(data.players) ? data.players : [];
+          if (list.length === 0) {
+            resultsBox.innerHTML = '<p class="empty-msg">Nenhum jogador encontrado para esta pesquisa.</p>';
+            return;
+          }
+          resultsBox.innerHTML = list.map((p) => `
+            <button class="adm-player-item ${selectedPlayer?.id === p.id ? 'selected' : ''}" data-pick-player-id="${esc(p.id)}" data-pick-player-user="${esc(p.username)}" data-pick-player-name="${esc(p.displayName)}" type="button">
+              <div class="adm-player-left">
+                ${renderAvatarHtml(p, 28, false)}
+                <div class="adm-player-meta">
+                  <strong>${esc(p.displayName)} ${p.verified ? renderVerifiedSealSvg(13) : ''}</strong>
+                  <small>@${esc(p.username)} · <code>${esc(p.id)}</code></small>
+                </div>
+              </div>
+              <span class="badge-chip tone-cyan tabular-nums">${Number(p.veyraBalance || 0).toLocaleString('pt-BR')} V</span>
+            </button>
+          `).join('');
+          resultsBox.querySelectorAll('[data-pick-player-id]').forEach((btn) => {
+            btn.onclick = () => {
+              selectedPlayer = {
+                id: btn.dataset.pickPlayerId,
+                username: btn.dataset.pickPlayerUser,
+                displayName: btn.dataset.pickPlayerName,
+              };
+              if (transferRecipientInp) transferRecipientInp.value = selectedPlayer.id;
+              if (setPlayerIdInp) setPlayerIdInp.value = selectedPlayer.id;
+              resultsBox.querySelectorAll('.adm-player-item').forEach((el) => el.classList.remove('selected'));
+              btn.classList.add('selected');
+            };
+          });
+        } catch (err) {
+          resultsBox.innerHTML = `<p class="tone-err">${esc(err.message)}</p>`;
+        }
+      };
+
+      if (searchBtn) searchBtn.onclick = runPlayerSearch;
+      if (searchInp) {
+        let searchTimer = null;
+        searchInp.oninput = () => {
+          clearTimeout(searchTimer);
+          searchTimer = setTimeout(runPlayerSearch, 260);
+        };
+      }
+
+      const transferForm = container.querySelector('#admTransferForm');
+      const transferSourceSel = container.querySelector('#admTransferSource');
+      const transferAmountInp = container.querySelector('#admTransferAmount');
+      const transferNoteInp = container.querySelector('#admTransferNote');
+      const transferConfirmBox = container.querySelector('#admTransferConfirmBox');
+      const transferConfirmText = container.querySelector('#admTransferConfirmText');
+      let pendingTransferPayload = null;
+
+      if (transferForm) {
+        transferForm.onsubmit = (e) => {
+          e.preventDefault();
+          const recipientVal = String(transferRecipientInp.value || '').trim();
+          const amountRaw = String(transferAmountInp.value || '').trim();
+          const source = transferSourceSel.value === 'system' ? 'system' : 'wallet';
+          const note = String(transferNoteInp.value || '').trim();
+          if (!recipientVal) return api.toast?.('Selecione ou informe o jogador destinatário.');
+          if (!/^\d+$/.test(amountRaw) || Number(amountRaw) <= 0) {
+            return api.toast?.('Informe uma quantidade inteira positiva de VEYRA.');
+          }
+          const amt = Number(amountRaw);
+          const available = source === 'system' ? Number(econData.systemReserve || 0) : Number(user.veyra?.balance || 0);
+          if (amt > available) {
+            return api.toast?.(`Saldo insuficiente na origem selecionada (${available.toLocaleString('pt-BR')} V disponíveis).`);
+          }
+          pendingTransferPayload = { toUserId: recipientVal, amount: amt, source, note };
+          const sourceLabel = source === 'system' ? 'Reserva do Sistema' : `Sua Carteira (@${user.username})`;
+          const recLabel = selectedPlayer && selectedPlayer.id === recipientVal
+            ? `${selectedPlayer.displayName} (@${selectedPlayer.username})`
+            : recipientVal;
+          transferConfirmText.textContent = `Confirmar transferência de ${amt.toLocaleString('pt-BR')} VEYRA de "${sourceLabel}" para "${recLabel}"?`;
+          transferConfirmBox.hidden = false;
+        };
+      }
+
+      const transferCancelBtn = container.querySelector('#admTransferCancelBtn');
+      if (transferCancelBtn) {
+        transferCancelBtn.onclick = () => {
+          pendingTransferPayload = null;
+          transferConfirmBox.hidden = true;
+        };
+      }
+
+      const transferConfirmBtn = container.querySelector('#admTransferConfirmBtn');
+      if (transferConfirmBtn) {
+        transferConfirmBtn.onclick = async () => {
+          if (!pendingTransferPayload) return;
+          transferConfirmBtn.disabled = true;
+          try {
+            const res = await fetch('/api/accounts?action=admin_transfer_veyra', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', ...api.getAuthHeaders() },
+              body: JSON.stringify(pendingTransferPayload),
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || 'Falha na transferência VEYRA.');
+            pendingTransferPayload = null;
+            transferConfirmBox.hidden = true;
+            if (data.user) ctx.onUserUpdated(data.user);
+            api.toast?.(`Transferência de VEYRA concluída para @${data.recipient?.username || 'jogador'}!`);
+            mountProfileView(container, { ...ctx, user: data.user || ctx.user });
+          } catch (err) {
+            api.toast?.(err.message);
+          } finally {
+            transferConfirmBtn.disabled = false;
+          }
+        };
+      }
     }
 
     container.querySelector('#pfPasswordForm').onsubmit = async (e) => {

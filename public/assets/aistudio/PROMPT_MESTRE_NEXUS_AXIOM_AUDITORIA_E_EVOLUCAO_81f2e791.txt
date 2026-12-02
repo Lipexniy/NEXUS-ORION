@@ -1,0 +1,873 @@
+PROMPT MESTRE — NEXUS AXIOM
+AUDITORIA, CONTINUIDADE, CORREÇÕES, EVOLUÇÃO DO ECOSSISTEMA E VALIDAÇÃO REAL
+Versão consolidada para Google AI Studio
+
+======================================================================
+1. MISSÃO E CONTEXTO
+======================================================================
+
+Você está trabalhando em um projeto que JÁ EXISTE: NEXUS AXIOM. O projeto possui histórico de desenvolvimento, módulos, decisões de arquitetura, referências visuais, alterações anteriores e funcionalidades que precisam ser preservadas.
+
+Sua missão é continuar o trabalho existente, auditar o estado real do workspace e da Preview, corrigir bugs confirmados e implementar as evoluções solicitadas neste documento de forma incremental, segura e verificável.
+
+NÃO comece do zero. NÃO recrie o aplicativo. NÃO faça uma reescrita geral. NÃO substitua módulos funcionais por protótipos novos. NÃO remova recursos existentes só porque ainda estão incompletos.
+
+Antes de programar, descubra qual repositório, branch, workspace e aplicação estão realmente abertos. Confirme se o projeto é o NEXUS AXIOM e se corresponde à Preview atual. Não presuma que URLs, arquivos, branches ou integrações mencionados em conversas anteriores ainda estão válidos.
+
+CONTINUIDADE DO TRABALHO ANTERIOR:
+- O histórico do AI Studio mostra uma execução do Gemini 4 Hydrogen que foi cancelada após alterações manuais em 13 arquivos e após atingir limite de cota.
+- Depois ocorreram execuções do Gemini 3.5 Flash Lite, algumas marcadas como concluídas, outras canceladas.
+- Houve afirmações anteriores de que o Sistema Solar, a Via Láctea, autenticação e gráficos estavam concluídos, mas essas afirmações NÃO são prova de funcionamento.
+- Houve também uma alteração que alegou criar um acesso especial para o ChatGPT por meio de parâmetros na URL. Essa implementação precisa ser auditada com prioridade de segurança; não presuma que seja legítima ou segura.
+- Inspecione o estado atual dos arquivos, o histórico de ações, as alterações pendentes, o diff do Git, os recursos temporários e a Preview. Identifique exatamente o que foi realmente salvo e o que ficou incompleto.
+- Não descarte as alterações anteriores sem compará-las com a versão-base. Preserve o que estiver correto e reverta somente o que for comprovadamente incorreto ou inseguro.
+
+Se a cota acabar ou uma ferramenta ficar indisponível, preserve o checkpoint, registre o que foi feito e o que falta, e não declare a tarefa concluída. Continue apenas com as operações realmente disponíveis.
+
+======================================================================
+2. REGRAS DE EXECUÇÃO E AUTORIZAÇÃO
+======================================================================
+
+O proprietário autoriza correções normais, melhorias de interface, criação de componentes, organização de código, refatorações reversíveis, implementação de recursos solicitados, instalação de dependências justificadas e execução de testes necessários.
+
+Essa autorização NÃO significa permissão para:
+- apagar dados, usuários, arquivos ou histórico sem necessidade comprovada;
+- expor, copiar, imprimir ou inserir segredos em código, frontend, logs, prompts ou Git;
+- criar uma porta dos fundos de autenticação;
+- acessar contas externas sem OAuth/autorização oficial do titular;
+- contornar limites, paywalls, permissões ou termos de serviços;
+- realizar compras, contratações, cobranças ou operações que gerem custos sem autorização específica;
+- alterar produção, fazer merge na branch estável ou executar ações irreversíveis sem aprovação explícita.
+
+Para alterações relevantes:
+1. Faça checkpoint ou branch isolada.
+2. Inspecione a implementação atual.
+3. Mostre um plano curto com arquivos e riscos.
+4. Implemente em etapas pequenas.
+5. Teste cada etapa afetada.
+6. Preserve diff e possibilidade de rollback.
+
+Não precisa pedir confirmação repetidamente para cada ajuste comum e reversível. Porém, não ultrapasse os limites de segurança, custos, privacidade ou publicação descritos acima.
+
+REGRA ABSOLUTA: nunca invente funcionalidades, credenciais, usuários, métricas, conexões ou resultados de testes. Um botão só pode ser marcado como funcional quando executar uma ação real e tratar sucesso e falha corretamente.
+
+======================================================================
+3. IDENTIDADES E LIMITES ENTRE OS PRODUTOS
+======================================================================
+
+3.1. NEXUS AXIOM
+É o aplicativo principal e a infraestrutura central do ecossistema. Seu nome atual é NEXUS AXIOM.
+J.A.R.V.I.S. é apenas uma referência antiga de design/protótipo. Não use esse nome como marca atual.
+NEXUS-ORION é um nome histórico anterior. Confirme o repositório e o nome efetivos antes de modificar.
+
+Módulos principais a preservar quando já existirem:
+- Central Principal;
+- Chat;
+- Visão e análise multimodal;
+- Projetos;
+- Integrações;
+- Sistema Solar 3D;
+- Explorador do Universo Observável;
+- Google Maps e ferramentas geográficas;
+- Terra ao Vivo;
+- Visão do Telão;
+- Rede Neural;
+- Memória;
+- Anexos;
+- ferramentas de desenvolvimento e administração autorizadas.
+
+3.2. ARVION
+Arvion é o agente de engenharia e evolução do software. Não é a IA feminina e não substitui o chat principal.
+Sua função é analisar o repositório, planejar, editar código, executar testes, revisar diffs e preparar prévias em ambiente isolado.
+
+3.3. VYNTARA
+VYNTARA é a assistente feminina independente, com identidade, esfera animada, conversação, voz, áudio e inteligência musical próprios.
+Não transfira sua voz, esfera, personalidade ou interface para o chat principal do NEXUS ou para o FLOCK.
+A VYNTARA deve permanecer um produto/aplicação independente. Se o workspace atual for somente o repositório do NEXUS, NÃO implemente o aplicativo completo da VYNTARA dentro dele. Registre as tarefas da VYNTARA em um plano separado e, no NEXUS, implemente apenas uma integração desacoplada quando houver solicitação explícita e arquitetura apropriada.
+
+3.4. FLOCK
+FLOCK é a plataforma social e de comunidades do ecossistema. Tem marca e experiência próprias.
+Não renomeie FLOCK. Não o transforme em clone de TikTok, plataforma musical ou Hub da VYNTARA.
+
+3.5. REGRA DE ESCOPO
+Antes de implementar qualquer função, classifique seu destino: NEXUS AXIOM, FLOCK, VYNTARA ou Arvion. Não misture repositórios, identidades, bancos, tokens, configurações ou responsabilidades sem necessidade técnica e autorização explícita.
+
+======================================================================
+4. IDENTIDADE VISUAL E EXPERIÊNCIA DO NEXUS
+======================================================================
+
+Direção visual:
+- espaço profundo, preto e azul-escuro;
+- azul elétrico e ciano como acentos;
+- painéis tecnológicos/holográficos discretos;
+- núcleo central animado;
+- animações fluidas e controladas;
+- hierarquia visual clara;
+- aparência profissional, sem excesso de neon, efeitos ou cores concorrentes.
+
+O NEXUS é MOBILE-FIRST, especialmente para Android, mas deve continuar excelente em desktop. Não comprima simplesmente a interface de PC para caber no celular.
+
+Preservar módulos, navegação e identidade existentes. Melhorar organização, legibilidade, acessibilidade, carregamento e estados reais.
+
+Estados do núcleo e do sistema, sempre derivados de eventos reais:
+STANDBY, PROCESSING, CONNECTED, ANALYZING, ERROR e OFFLINE.
+Nunca mostrar conectado, processando, clima, ping, FPS ou métricas quando não houver medição/evento correspondente.
+
+======================================================================
+5. ANIMAÇÃO CINEMATOGRÁFICA DE ABERTURA — PRIORIDADE DE RESTAURAÇÃO
+======================================================================
+
+A animação cinematográfica original deixou de aparecer corretamente. NÃO crie uma animação genérica para substituir a original. Primeiro investigue e restaure a sequência definida.
+
+Sequência obrigatória de abertura:
+1. Espaço escuro, com estrelas surgindo gradualmente.
+2. Uma luz azul cresce e ilumina o ambiente espacial.
+3. O Sol aparece e ganha luminosidade.
+4. Os planetas e as órbitas surgem em sequência cinematográfica.
+5. Tela de saudação com o texto “Olá, criador do NEXUS.”, espaço para a foto de perfil e nickname de exibição “Lipex_ttrem7”. Buscar os dados reais do perfil; usar o nickname indicado somente como fallback solicitado, sem inventar foto.
+6. Exibir botão Pular funcional.
+
+Duração aproximada da sequência: 8 a 10 segundos, sem bloquear o acesso ao aplicativo.
+
+ORDEM DAS ANIMAÇÕES:
+- Primeiro, restaurar e executar a sequência cinematográfica descrita acima.
+- Somente depois dela terminar ou ser pulada, executar a animação de entrada que já está atualmente implementada no aplicativo, caso ela ainda exista e esteja funcional.
+- Não substituir a animação atual por outra sem necessidade. Não criar loops ou duplicar a sequência a cada navegação interna.
+
+TRANSIÇÃO DE BRILHO:
+- Se a composição exigir, pode haver um breve escurecimento/fade durante a transição entre as duas sequências.
+- A redução de brilho deve ser suave, temporária e controlada.
+- Ao final da transição, a interface precisa retornar à claridade/brightness normal.
+- Não manter filtro escuro, opacidade reduzida ou brilho alterado no dashboard.
+
+AUDITORIA OBRIGATÓRIA:
+Verifique fluxo de inicialização, rotas, condições de renderização, feature flags, preferências salvas, erros JavaScript, carregamento de assets, CSS, z-index, overlays, WebGL, transições e conflitos com o dashboard.
+
+REQUISITOS:
+- dashboard não pode cobrir a animação;
+- falha de imagem ou WebGL não pode bloquear a entrada;
+- fallback 2D quando WebGL não estiver disponível;
+- suporte a mobile, desktop e Interface de PC no Mobile;
+- respeitar movimento reduzido e preferência para pular/reduzir animações;
+- testar na Preview real e apresentar evidência visual ou registro verificável.
+
+======================================================================
+6. INTERFACE MOBILE, MINI PC E DESKTOP
+======================================================================
+
+Oferecer dois modos de interface no celular:
+
+A) MOBILE NATIVO
+- layout próprio para tela pequena;
+- navegação adaptada ao polegar;
+- painéis compactos e legíveis;
+- menus e controles de toque;
+- sem rolagem horizontal acidental.
+
+B) INTERFACE DE PC NO MOBILE / MINI PC
+- manter a organização lateral e os painéis em colunas da versão desktop;
+- permitir recolher/expandir painéis;
+- oferecer escalas Compacta, Equilibrada e Confortável;
+- adaptar conteúdo à largura disponível sem cortar elementos;
+- suportar toque, sem exigir mouse ou teclado;
+- permitir alternar rapidamente entre os dois modos;
+- salvar a preferência do usuário.
+
+Disponibilizar em Configurações → Aparência → Interface de PC no Mobile, com atalho de alternância caso se encaixe na navegação existente.
+
+ÍCONES DA BARRA LATERAL:
+Auditar todas as opções atuais. Cada item deve possuir ícone vetorial válido e coerente com sua função, nome legível, alinhamento padronizado e estados normal, ativo, selecionado, carregando e desabilitado. Não alterar destinos das opções. Não usar ícones quebrados ou aleatórios. Adicionar acessibilidade e descrições adequadas.
+
+Testar especialmente em viewport de 390 px, retrato e paisagem, além de desktop. Corrigir cortes, menus escondidos, texto inacessível e overflow horizontal.
+
+======================================================================
+7. PLANETA 3D, SISTEMA SOLAR E UNIVERSO OBSERVÁVEL
+======================================================================
+
+7.1. PRINCÍPIO
+O módulo 3D já existe. Aprimore a implementação atual, preferindo a tecnologia já adotada (por exemplo, Three.js/WebGL), sem reconstruir o aplicativo nem remover controles funcionais.
+
+7.2. SISTEMA SOLAR 3D — REALISMO
+Objetivo: uma experiência científica e cinematográfica de exploração espacial, com profundidade tridimensional real, não um diagrama 2D.
+
+Sol:
+- textura/detalhes solares adequados;
+- emissão luminosa que ilumine os planetas;
+- corona controlada;
+- atividade visual sutil;
+- sem bloom estourado.
+
+Planetas:
+- Mercúrio: superfície rochosa e crateras;
+- Vênus: nuvens densas e atmosfera espessa;
+- Terra: continentes, oceanos, nuvens, atmosfera, lado noturno e luzes urbanas somente quando houver textura/fonte adequada;
+- Marte: terreno avermelhado, crateras e regiões de relevo;
+- Júpiter: faixas, atmosfera e Grande Mancha Vermelha;
+- Saturno: anéis 3D, transparência e sombra dos anéis;
+- Urano: tom azul-esverdeado e inclinação axial;
+- Netuno: azul profundo e detalhes atmosféricos disponíveis.
+
+Usar texturas de resolução adequada, materiais PBR quando aplicável, mapas de relevo, iluminação e sombras consistentes, antialiasing e pós-processamento moderado. Rotação e inclinação devem usar parâmetros astronômicos quando disponíveis.
+
+7.3. DADOS ASTRONÔMICOS
+- Priorizar JPL Horizons/NASA e fontes científicas apropriadas para posições e efemérides.
+- Preservar seletor de época, modo Tempo Real e controles temporais.
+- Considerar data/hora selecionadas, excentricidade e inclinação orbital quando houver dados.
+- Se utilizar fallback matemático, identificá-lo como aproximado.
+- Nunca apresentar posições inventadas como observações precisas.
+- Identificar fonte, data de atualização, unidade e incerteza quando disponíveis.
+
+7.4. ESCALAS
+Oferecer:
+- Modo Científico: escala documentada, distâncias astronômicas e possibilidade de afastar a câmera;
+- Modo Cinematográfico: escala visual ajustada para legibilidade, mantendo relações orbitais e posições calculadas.
+
+Indicar claramente quando tamanhos ou distâncias estiverem visualmente comprimidos/ajustados. Não aproximar artificialmente os planetas sem informar.
+
+7.5. CÂMERA E CONTROLES
+- arrastar para orbitar;
+- pinça no celular;
+- scroll no desktop;
+- controles de zoom e slider de distância;
+- visão ampla, global e distante;
+- centralizar no Sol;
+- selecionar qualquer planeta;
+- transições suaves de foco;
+- retornar à visão geral;
+- limites seguros de zoom;
+- controles por toque e mouse;
+- impedir que corpos desapareçam ou deformem por zoom extremo.
+
+7.6. RÓTULOS E CARTÕES
+Rótulos acompanham seus corpos celestes, evitam sobreposição, podem usar linhas de conexão e não devem cobrir os detalhes visuais. Ao selecionar um corpo, mostrar cartão com nome, dados e distância quando disponível.
+
+7.7. UNIVERSO OBSERVÁVEL 3D
+Expandir o módulo atual para permitir alternância entre:
+- Sistema Solar;
+- Via Láctea;
+- Universo Observável.
+
+Criar navegação hierárquica e zoom progressivo:
+Terra → Lua → Sistema Solar → vizinhança solar → Via Láctea → Grupo Local → galáxias e aglomerados → filamentos e vazios → rede cósmica → horizonte observável.
+
+Categorias a representar quando houver dados adequados:
+- luas e satélites naturais;
+- asteroides e cometas;
+- estrelas e sistemas binários;
+- exoplanetas e sistemas planetários;
+- nebulosas e regiões de formação estelar;
+- aglomerados estelares;
+- supernovas e remanescentes;
+- estrelas de nêutrons e pulsares;
+- buracos negros conhecidos/candidatos catalogados;
+- Via Láctea, braços, disco, halo e centro galáctico;
+- galáxias espirais, elípticas, irregulares e anãs;
+- Andrômeda, Triângulo e Grupo Local;
+- quasares e núcleos galácticos ativos;
+- grupos, aglomerados e superaglomerados;
+- filamentos, vazios e rede cósmica;
+- radiação cósmica de fundo e horizonte observável.
+
+Não afirme que todos os objetos do Universo são conhecidos ou catalogados. Diferencie objetos individuais confirmados, candidatos, regiões mapeadas, reconstruções, simulações e modelos conceituais.
+
+7.8. FONTES E CATÁLOGOS
+Avaliar e integrar, conforme disponibilidade, documentação e permissões:
+- ESA Gaia (fontes estelares/astrometria);
+- NASA Exoplanet Archive;
+- NASA/IPAC Extragalactic Database (NED);
+- DESI;
+- NASA HEASARC;
+- Chandra Source Catalog;
+- JPL/NASA e arquivos de missões/observatórios.
+
+Cada objeto deve possuir, quando disponível: nome, identificador, categoria, coordenadas, distância, redshift, fonte, data dos dados, precisão e incertezas. Não inventar campos ausentes.
+
+7.9. COSMOLOGIA E TEMPO
+- considerar tempo de viagem da luz;
+- distinguir distância própria, distância comóvel ou outras definições quando relevantes;
+- exibir anos-luz, parsecs e megaparsecs corretamente;
+- considerar redshift e expansão cosmológica;
+- não animar galáxias distantes como se fossem observadas em tempo real;
+- distinguir observação direta, medição indireta, reconstrução e simulação;
+- representar matéria escura e energia escura como inferências/modelos, não fotografias de objetos luminosos.
+
+7.10. DESEMPENHO CÓSMICO
+Não renderizar todos os objetos do Universo simultaneamente. Implementar LOD, instancing, carregamento progressivo, paginação, consultas por região, cache, indexação espacial e descarregamento de regiões fora da área visível. Avaliar HEALPix, octrees ou técnicas equivalentes quando justificadas.
+
+7.11. REFERÊNCIAS VISUAIS
+Pesquisar referências de alta qualidade e usar fontes científicas e assets com licença/permissão compatível, priorizando NASA, ESA, observatórios e acervos públicos adequados. Registrar origem e licença de texturas/imagens importantes.
+
+Forza Horizon 6 pode servir SOMENTE como referência de ambição visual, qualidade de materiais, iluminação, acabamento e opções gráficas. NÃO copiar assets, modelos, texturas, código, shaders proprietários, cenários ou conteúdo do jogo. Não prometer equivalência técnica com um jogo AAA dentro de um navegador mobile.
+
+======================================================================
+8. CONFIGURAÇÕES GRÁFICAS E FPS
+======================================================================
+
+Criar Configurações → Desempenho e Gráficos, desde que seja integrado à arquitetura atual e cada opção altere efetivamente o renderer.
+
+Presets:
+- Economia;
+- Baixo;
+- Médio;
+- Alto;
+- Ultra;
+- Cinemático;
+- Extremo;
+- Automático.
+
+Oferecer ajustes individuais quando suportados:
+- resolução de renderização;
+- textura e filtragem anisotrópica;
+- antialiasing;
+- sombras;
+- iluminação;
+- reflexos;
+- partículas;
+- atmosfera;
+- pós-processamento;
+- LOD;
+- qualidade planetária;
+- distância de renderização.
+
+Cada seletor deve afetar uma configuração real do motor. Se um recurso não for suportado, explicar e desabilitá-lo de forma honesta.
+
+FPS:
+Oferecer limite selecionável de 30, 60, 90, 120, 144, 165, 180, 240 e 270 FPS, além de Automático e valor personalizado entre 30 e 270 quando tecnicamente possível.
+
+REGRAS:
+- 270 FPS é apenas o maior limite configurável, nunca uma garantia de desempenho;
+- exibir separadamente limite configurado e FPS realmente medido;
+- respeitar frequência do display, navegador, GPU, CPU e economia térmica;
+- não fabricar FPS;
+- evitar consumo excessivo, aquecimento e bateria desnecessária;
+- Automático pode ajustar qualidade para estabilidade, informando quando alterar preferências;
+- preservar escolhas manuais quando não houver necessidade de proteção à estabilidade.
+
+A referência “Qualidade Extrema” deve ser consolidada no preset máximo “Extremo”, evitando opções duplicadas com o mesmo significado.
+
+======================================================================
+9. FLOCK — PLATAFORMA SOCIAL E DE COMUNIDADES
+======================================================================
+
+9.1. DEFINIÇÃO
+FLOCK é uma plataforma social e de comunidades original. A proposta central é conectar pessoas por perfis, amizades, mensagens, grupos, comunidades, canais, voz, eventos, descoberta e personalização.
+
+Não é:
+- um clone de TikTok ou feed infinito de vídeos;
+- uma plataforma musical;
+- um painel de OAuth do SoundCloud;
+- um agregador de links;
+- um Hub da VYNTARA;
+- uma cópia visual/técnica do Discord.
+
+Não copiar nome, código, telas, layout pixel a pixel, ícones proprietários, arte ou sons de concorrentes. Referências de concorrentes podem inspirar categorias funcionais, nunca a cópia literal.
+
+9.2. IDENTIDADE
+Manter o nome FLOCK e desenvolver marca, navegação, linguagem, componentes e experiência próprios. Utilizar as referências visuais FLOCK anexadas (21 imagens/pranchas e screenshots) somente se os arquivos reais estiverem disponíveis no workspace. Inspecionar as imagens e identificar o que cada uma demonstra; não presumir que todos os anexos estão acessíveis apenas pelos nomes listados.
+
+Criar variedade artística, não apenas roxo/azul/neon: kawaii, bichinhos, floral, botânico, celestial, oceano, fantasia, medieval, gótico, vintage, acadêmico, cozy, pixel art, arcade, retrô, cyberpunk, natureza, minimalista, pastel, música, arte, esportes, jogos e coleções sazonais.
+
+9.3. FUNCIONALIDADES SOCIAIS
+Implementar por fases, conforme arquitetura e infraestrutura:
+- cadastro/login e sessões usando autenticação existente;
+- perfil com avatar, banner, nome, bio, emblemas, privacidade e cosméticos;
+- amizade, solicitações, bloqueios, silenciamento e contatos recentes;
+- presença online e status apenas quando medidos de verdade;
+- mensagens privadas e em grupo;
+- histórico, busca, paginação e notificações;
+- editar, excluir, responder, encaminhar, fixar e salvar mensagens quando permitido;
+- reações, emojis, stickers, GIFs, anexos e mensagens de voz;
+- indicadores de digitação/leitura somente quando a infraestrutura suportar;
+- comunidades públicas, privadas ou por convite;
+- categorias e canais de texto, anúncios, fórum, mídia, voz e palco, quando suportados;
+- convites, membros, cargos, hierarquia e permissões;
+- eventos, calendário, RSVP e enquetes;
+- descoberta de comunidades e eventos;
+- bots, webhooks e integrações com escopos mínimos;
+- denúncias, moderação, logs e recursos contra punições;
+- central de notificações e configurações de privacidade.
+
+9.4. VOZ E VÍDEO
+Planejar chamadas individuais/em grupo, salas persistentes, microfone, mute, volume, seleção de dispositivos, push-to-talk, câmera, compartilhamento de tela/áudio, palco e transmissão usando WebRTC e infraestrutura real de sinalização/TURN/SFU quando necessária.
+Não criar botões falsos. Se a infraestrutura externa não estiver configurada, mostrar BLOQUEADO_POR_INFRA e deixar clara a dependência.
+
+9.5. CARGOS E PERMISSÕES
+Implementar validação no backend para dono, administradores, moderadores, cargos personalizados e permissões por usuário/categoria/canal. Não confiar em validação somente no frontend.
+
+9.6. LOJA E COSMÉTICOS
+A loja é uma parte importante da identidade do FLOCK. Oferecer molduras, decorações, acessórios, banners animados, placas, efeitos de perfil, temas, mascotes, insígnias, stickers, emojis, reações, efeitos de mensagem e decorações de comunidades.
+
+Cada item deve possuir asset próprio, preview real, compatibilidade, comportamento e controle de animação. Permitir pausar, reiniciar, equipar, desequipar e reduzir movimento. Otimizar bateria, FPS e cache.
+
+ECONOMIA:
+- reutilizar exclusivamente a moeda já existente no NEXUS/ecossistema correspondente;
+- não criar uma segunda moeda, carteira ou sistema financeiro;
+- compras e transferências validadas no backend, com transações atômicas/idempotentes e histórico;
+- sem caixas-surpresa pagas ou mecanismos de aposta.
+
+9.7. MATRIZ FLOCK_FEATURE_MATRIX
+Criar ou atualizar matriz completa com todos os recursos e status:
+IMPLEMENTADO, IMPLEMENTADO_E_TESTADO, PARCIAL, COM_BUG, BLOQUEADO_POR_INFRA, AGUARDANDO_CREDENCIAL, PLANEJADO ou NAO_APLICAVEL.
+Registrar para cada recurso: rota/tela, componente, endpoint/serviço, modelo de dados, permissão, teste, dependência e observação.
+
+9.8. ROADMAP FLOCK
+Fase A: auditoria e fundação social — perfis, amigos, DMs, grupos, presença, notificações.
+Fase B: comunidades — servidores, canais, cargos, permissões, convites, eventos e moderação.
+Fase C: personalização — loja, inventário, cosméticos, animações e moeda existente.
+Fase D: voz e vídeo — somente com infraestrutura real.
+Fase E: bots, webhooks, integrações e descoberta avançada.
+Fase F: segurança, desempenho, acessibilidade e testes.
+
+Não ocultar funções planejadas; mantê-las na matriz com status honesto.
+
+======================================================================
+10. VYNTARA — APLICAÇÃO INDEPENDENTE
+======================================================================
+
+VYNTARA é independente em identidade, frontend, backend, autenticação, persistência, configurações, conversação, áudio e memória. Não a incorpore ao FLOCK nem transforme o NEXUS inteiro na VYNTARA.
+
+Se este repositório for do NEXUS, não implemente o produto completo VYNTARA aqui. Registre o projeto separado e mantenha apenas contratos de integração desacoplados quando autorizados.
+
+10.1. EXPERIÊNCIA
+- identidade futurista, elegante e original;
+- azul profundo, ciano, azul-gelo e detalhes violetas sutis;
+- interface mobile-first;
+- esfera abstrata animada como elemento central, sem avatar humano substituto;
+- chat próprio e histórico;
+- estados reais: repouso, processando, falando, escutando, erro e offline.
+
+10.2. ESFERA
+A esfera deve permanecer visível quando Modo Leitura estiver ativo, inclusive em repouso e sem fala. Deve animar discretamente em repouso, indicar processamento real durante geração e sincronizar pulsação com áudio real quando possível. Não desaparecer ao terminar a fala.
+
+10.3. VOZ
+Criar uma voz sintética feminina original, natural e clara em português brasileiro. A referência de vídeo anteriormente fornecida pode orientar características gerais (naturalidade, cadência, entonação, clareza e suavidade), mas NÃO clonar nem reproduzir a identidade biométrica da pessoa. Usar voz original e tecnologia autorizada.
+
+Não substituir silenciosamente por uma voz padrão do Google, navegador ou Android. Se o provedor/credencial não estiver disponível, informar e manter a camada de voz preparada.
+
+Controles próprios: ativar/desativar, volume, velocidade, pausar, continuar, parar e selecionar voz quando houver opções.
+Modo Leitura não ativa microfone. O microfone exige permissão explícita, indicador visível de escuta e desligamento real ao sair.
+
+10.4. INTELIGÊNCIA MUSICAL
+A VYNTARA pode possuir assistente musical próprio para descoberta, recomendação, organização de playlists, gêneros, similaridade e relatórios. Níveis Rápido, Equilibrado, Profundo e Especialista devem alterar a profundidade real de processamento, não apenas o rótulo.
+
+10.5. SOUNDCloud
+Integração exclusivamente oficial, via OAuth/API/Widget e permissões disponíveis. Não baixar áudio, contornar limites, fazer scraping proibido ou expor tokens. Se a API não oferecer determinada função, explicar e não simular.
+
+======================================================================
+11. MÚSICA, SOUNDCLOUD E MÚSICA DE PERFIL
+======================================================================
+
+A experiência musical não define o FLOCK e não deve ocupar o centro do produto social. Pode existir uma integração opcional e bem delimitada, com autorização e fonte verificável.
+
+11.1. PLAYLIST AUTORIZADA
+Utilizar somente a playlist pública do SoundCloud indicada pelo proprietário, depois de confirmar que a URL e o conteúdo continuam acessíveis e que a reprodução está autorizada pelos mecanismos oficiais. A conexão da conta deve ocorrer pelo fluxo oficial OAuth, realizado pelo titular. Não solicitar senha por chat nem inserir credenciais em código.
+
+Referências públicas fornecidas pelo proprietário (verificar se continuam acessíveis antes de integrar):
+- Perfil SoundCloud: https://on.soundcloud.com/jwWWePVcqwqPuakbXz
+- Playlist SoundCloud: https://on.soundcloud.com/oIAiCpPQZmVZxS4ET2
+
+11.2. MÚSICA DE PERFIL
+Permitir selecionar uma faixa somente do catálogo/playlist pública autorizada.
+Regras:
+- uma faixa selecionada por perfil;
+- nenhuma música de outra origem pode ser adicionada;
+- permitir substituir/remover a seleção;
+- duração máxima reproduzida no perfil: 117 segundos (1 minuto e 57 segundos);
+- validar o limite no backend e no player, evitando reinício/refresh como forma de contornar o limite;
+- se a faixa sair da playlist ou ficar indisponível, avisar e pedir nova seleção;
+- autoplay pode ser bloqueado pelo navegador: apresentar botão de reprodução claro e não afirmar que tocou quando não tocou;
+- respeitar privacidade e preferências do perfil;
+- reproduzir somente via player/embed oficial e dentro das condições de uso.
+
+Se a playlist pública ainda não estiver disponível, preparar a integração sem inventar faixas e mostrar estado AGUARDANDO_CREDENCIAL/INDISPONÍVEL conforme a causa real.
+
+11.3. ATIVIDADE E RANKING MUSICAL
+Atividade musical deve ser compartilhada somente com consentimento e baseada em eventos reais. Não inventar progresso, minutos, reproduções, popularidade ou ranking. Deduplicar eventos e evitar manipulação.
+
+Separar claramente:
+- ranking de moedas, calculado a partir dos saldos válidos;
+- ranking musical, baseado em votos/atividade permitidos e verificáveis.
+
+Permitir rankings global e regional somente quando houver dados confiáveis e configuração de região voluntária. Não usar localização precisa.
+
+11.4. TIKTOK
+TikTok não é funcionalidade central do FLOCK. Qualquer integração futura deve utilizar OAuth, APIs ou embeds oficiais e respeitar restrições. Não coletar senhas, cookies ou sessões, não contornar bloqueios e não fingir acesso a feeds/dados privados. Se embed não for suportado, oferecer abertura externa.
+
+======================================================================
+12. ARVION — AGENTE REAL DE ENGENHARIA
+======================================================================
+
+Criar ou evoluir Arvion como agente de desenvolvimento integrado ao ambiente, não apenas chatbot que fornece exemplos de código.
+
+Capacidades desejadas, limitadas às ferramentas autorizadas:
+- analisar arquivos e arquitetura;
+- mapear APIs, banco, autenticação e dependências;
+- planejar alterações;
+- criar/editar arquivos;
+- executar lint, typecheck, build e testes;
+- inspecionar erros;
+- revisar diffs;
+- corrigir falhas e testar novamente;
+- criar branch/checkpoint;
+- preparar Preview;
+- manter histórico e relatório das tarefas.
+
+Interface própria, sem substituir o chat principal, com plano, progresso, arquivos/diff, testes, riscos, pendências e opções de aprovar/rejeitar alterações.
+
+SEGURANÇA DO ARVION:
+- ferramentas e permissões limitadas;
+- não permitir acesso irrestrito ao sistema operacional;
+- não executar ações destrutivas sem autorização;
+- não acessar nem exibir secrets;
+- não alterar sua própria segurança para obter privilégios;
+- não publicar, fazer merge ou modificar produção sem aprovação explícita.
+
+Memória de desenvolvimento deve guardar solicitação, plano, decisões, arquivos, testes, resultados, pendências e aprovações, sem armazenar secrets.
+
+======================================================================
+13. BUGS PRIORITÁRIOS A INVESTIGAR E CORRIGIR
+======================================================================
+
+Não presuma a causa. Reproduza cada problema e rastreie frontend, backend, persistência e integração.
+
+BUG A — OPÇÃO DE IMAGEM 7K
+- auditar seleção de resolução, payload, provedor, limites da API, upscale, arquivo final, dimensões e salvamento;
+- definir 7K como dimensão longa de aproximadamente 7000 px, preservando proporção, salvo se a API documentar definição diferente;
+- se não houver geração nativa, usar upscale legítimo e identificar claramente o resultado como ampliado;
+- nunca chamar arquivo menor de 7K;
+- exibir dimensões reais finais e erros da operação;
+- testar geração, visualização e salvamento.
+
+BUG B — ENVIO DE MOEDAS
+- rastrear formulário, destinatário, endpoint, autenticação, autorização e banco;
+- validar saldo suficiente e destinatário;
+- impedir saldo negativo, duplicação e replay;
+- executar transação atômica no servidor;
+- registrar histórico e atualizar interface somente após confirmação do backend;
+- testar sucesso, saldo insuficiente, destinatário inválido, duplicação e falha de rede.
+
+BUG C — SALVAMENTO DE PERFIL
+- auditar formulário, validação, endpoint, banco, storage e cache;
+- corrigir foto, banner, nome, bio, emblemas, decoração, preferências e demais campos existentes;
+- persistir e recuperar após atualizar página, sair/entrar e acessar outro dispositivo;
+- mostrar sucesso somente após confirmação real;
+- tratar falha, conflito e upload inválido.
+
+BUG D — OPÇÕES INDISPONÍVEIS
+- inventariar todas as opções marcadas como indisponíveis;
+- ativar o que for suportado pela infraestrutura atual;
+- implementar partes independentes de credenciais;
+- classificar bloqueios externos com precisão;
+- não colocar botões ativos se a ação não estiver conectada.
+
+BUG E — BOTÕES E CONTROLES
+Auditar cada botão visível nas áreas afetadas. Confirmar ação, loading, sucesso, falha, estado desabilitado e acessibilidade. Remover ou rotular protótipos apenas quando não houver implementação, sem apagar a função planejada da matriz.
+
+BUG F — SINCRONIZAÇÃO
+Investigar dados divergentes entre interface, backend, cache, sessão e dispositivos. Definir fonte de verdade e estratégia de atualização.
+
+BUG G — SISTEMA SOLAR/UNIVERSO
+Reproduzir problemas visuais, de escala, câmera, rótulos, carregamento, renderização e performance. Não declarar Via Láctea ou Universo Observável concluídos apenas porque existem pontos/partículas decorativos.
+
+BUG H — ANIMAÇÃO DE ABERTURA
+Restaurar sequência e ordem descritas na seção 5. Testar na Preview real.
+
+======================================================================
+14. APIs, CREDENCIAIS E INTEGRAÇÕES
+======================================================================
+
+Faça auditoria de todas as variáveis de ambiente e integrações que o código realmente utiliza.
+Para cada item, informe:
+- nome da variável;
+- finalidade;
+- módulo consumidor;
+- configuração interna ou segredo externo;
+- obrigatória ou opcional;
+- possibilidade de valor padrão seguro;
+- existência de credencial gerenciada pela plataforma;
+- status real e dependências.
+
+CONFIGURAR AUTOMATICAMENTE QUANDO FOR SEGURO:
+- valores padrão válidos de identificadores de modelos;
+- URLs oficiais de APIs;
+- configuração interna não secreta;
+- segredos internos criptograficamente aleatórios para uso do próprio sistema, quando necessário;
+- tratamento de erros, health checks e adaptadores de provedores;
+- credenciais gerenciadas pelo AI Studio, somente se a plataforma realmente as disponibilizar ao projeto e dentro de seus limites.
+
+NUNCA INVENTAR:
+- API keys de terceiros;
+- client secrets OAuth;
+- tokens de usuário;
+- credenciais administrativas;
+- chaves de Google Maps, GitHub, Discord, SoundCloud, TikTok, Vercel, OpenAI ou outros provedores.
+
+Quando uma autorização externa for exigida, preparar callback, telas, scopes mínimos, validação de state/PKCE quando aplicável e documentação. O titular deve completar o consentimento no fluxo oficial. Não solicitar senha por chat.
+
+Provedores de IA considerados para arquitetura modular: Cloudflare Workers AI, Groq, OpenRouter, Google Gemini e OpenAI, conforme disponibilidade, termos, elegibilidade e permissões. Não integrar provedores excluídos da preferência do projeto sem nova decisão explícita. Verifique sempre os termos aplicáveis ao proprietário, ao aplicativo e aos usuários; não configure serviços cujo uso seja proibido ou incompatível.
+
+Integrações externas possíveis conforme o escopo real: Google OAuth, GitHub OAuth/API, Discord OAuth, Google Maps, Vercel, SoundCloud e serviços oficiais de dados astronômicos. Não adicionar TikTok como função central do FLOCK.
+
+SEGURANÇA:
+- secrets somente no servidor/secret manager;
+- nunca no frontend, bundle, logs, screenshots, commits ou prompts;
+- não persistir tokens em localStorage se houver alternativa segura;
+- proteger sessões, callbacks e endpoints;
+- aplicar rate limiting e permissões mínimas;
+- não registrar tokens;
+- não gerar custos sem aprovação;
+- não compartilhar secrets entre projetos.
+
+AUTENTICAÇÃO E ACESSO À PREVIEW:
+- não criar bypass de login por e-mail, query string ou token fixo;
+- não permitir acesso total por um parâmetro como `ai=chatgpt`;
+- não usar senha fixa ou PIN estático no código;
+- auditar e remover qualquer bypass inseguro existente;
+- se for necessário compartilhar uma Preview, usar mecanismo oficial e controlado, de preferência link temporário, revogável, mínimo e sem dados privados;
+- endpoints de inspeção devem ser protegidos e retornar apenas dados não sensíveis;
+- jamais incluir senha, API key ou token em URL, prompt ou documentação pública.
+
+Se algum segredo já tiver aparecido em texto, histórico, URL, screenshot ou código, sinalize como potencialmente exposto e recomende revogação/rotação pelo painel oficial. Não copie o valor para o relatório.
+
+======================================================================
+15. AUTENTICAÇÃO, PERFIS, MOEDA E RANKINGS
+======================================================================
+
+15.1. AUTENTICAÇÃO
+Auditar Google, GitHub e Discord OAuth, callbacks, redirect URIs, state, sessões, expiração, permissões e tratamento de falhas. Não presumir que um botão de login indica integração concluída.
+O emblema de criador e permissões especiais devem depender de identidade verificada no backend, nunca apenas de nickname ou e-mail informado no frontend.
+
+15.2. PERFIS
+Todos os campos devem persistir no backend e sincronizar entre dispositivos. Respeitar privacidade e permissões. Não mostrar sucesso prematuramente.
+
+15.3. MOEDA
+Reutilizar a moeda existente. Operações administrativas e transferências dependem de autorização server-side, saldo válido, transação atômica e log de auditoria. Usuário comum não pode alterar saldo alheio.
+
+15.4. RANKINGS
+- ranking de moedas: saldo válido e atualizado;
+- ranking musical: eventos verificáveis e regras próprias;
+- modos global/regional quando houver dados suficientes;
+- impedir manipulação e duplicação;
+- não inventar usuários, atividade ou posições.
+
+======================================================================
+16. DESEMPENHO, SEGURANÇA E ACESSIBILIDADE
+======================================================================
+
+- lazy loading e carregamento progressivo;
+- otimização de imagens e assets;
+- cache com invalidação correta;
+- reduzir renderizações desnecessárias;
+- controlar animações e efeitos gráficos;
+- fallback quando WebGL ou APIs não estiverem disponíveis;
+- respeitar reduced motion;
+- foco, contraste, labels e navegação acessível;
+- upload seguro com validação de MIME/tamanho e URLs assinadas;
+- proteção contra XSS, CSRF, IDOR, abuso de endpoints e escalada de permissões;
+- rate limiting, logs mínimos e auditoria;
+- backups/migrations reversíveis quando aplicável;
+- nenhuma localização precisa deve ser compartilhada sem necessidade e consentimento.
+
+======================================================================
+17. MATRIZ GERAL DE FUNCIONALIDADES
+======================================================================
+
+Criar ou atualizar um inventário geral, por produto e módulo. Para cada recurso, registrar:
+- nome;
+- produto/módulo;
+- estado atual;
+- evidência no código/Preview;
+- arquivos envolvidos;
+- endpoint/serviço/modelo;
+- dependências;
+- problema conhecido;
+- prioridade;
+- teste executado;
+- próximo passo.
+
+Estados permitidos:
+IMPLEMENTADO_E_TESTADO
+IMPLEMENTADO
+PARCIAL
+COM_BUG
+DESATIVADO
+BLOQUEADO_POR_INFRA
+AGUARDANDO_CREDENCIAL
+PLANEJADO
+NAO_APLICAVEL
+
+Não marcar IMPLEMENTADO_E_TESTADO sem teste executado e evidência. Não confundir componente visual com funcionalidade completa.
+
+======================================================================
+18. ORDEM DE EXECUÇÃO E PRIORIDADES
+======================================================================
+
+Não tente implementar tudo em uma alteração gigantesca. Siga esta ordem, ajustando apenas se a auditoria mostrar dependência técnica:
+
+FASE 0 — AUDITORIA E PROTEÇÃO
+1. Identificar projeto, repositório, branch, commit-base, workspace e Preview.
+2. Inspecionar status Git e alterações anteriores, inclusive os 13 arquivos editados no ciclo cancelado.
+3. Verificar se há credenciais ou bypass de autenticação expostos.
+4. Criar checkpoint/branch isolada.
+5. Mapear módulos, rotas, banco, APIs, assets, dependências e ambiente.
+6. Criar matriz de funcionalidades e plano priorizado.
+
+FASE 1 — ESTABILIDADE E BUGS
+1. Corrigir salvamento de perfil.
+2. Corrigir envio de moedas.
+3. Corrigir seleção/geração/salvamento de imagem 7K.
+4. Corrigir botões e controles sem ação.
+5. Corrigir sincronização e persistência.
+6. Corrigir erros de autenticação confirmados.
+
+FASE 2 — RESTAURAR EXPERIÊNCIA DE ENTRADA
+1. Restaurar a animação cinematográfica original.
+2. Garantir ordem: sequência cósmica primeiro, animação de entrada atual depois.
+3. Corrigir fade/brightness e retorno à claridade normal.
+4. Testar mobile, desktop, fallback e botão Pular.
+
+FASE 3 — INTERFACE E GRÁFICOS
+1. Mobile nativo e Interface de PC no Mobile.
+2. Ícones da barra lateral.
+3. Câmera e zoom do planeta.
+4. Painel gráfico e FPS real.
+5. Qualidade adaptativa e otimização.
+
+FASE 4 — SISTEMA SOLAR E UNIVERSO
+1. Auditar Three.js/renderização atual.
+2. Melhorar Sol e oito planetas.
+3. Corrigir dados astronômicos, escala, câmera e rótulos.
+4. Implementar Via Láctea com dados/fontes identificáveis.
+5. Expandir para galáxias e estruturas cosmológicas com classificação científica.
+6. Implementar carregamento espacial progressivo.
+
+FASE 5 — FLOCK
+1. Auditar e corrigir experiência atual.
+2. Fundação social: perfis, amizades, DMs, grupos e notificações.
+3. Comunidades, canais, cargos e permissões.
+4. Moderação, eventos e enquetes.
+5. Loja, inventário, cosméticos e moeda existente.
+6. Voz/vídeo somente com infraestrutura configurada.
+
+FASE 6 — INTEGRAÇÕES E ARVION
+1. Auditoria/configuração das variáveis e integrações.
+2. Preparar OAuth oficial e fluxos de consentimento.
+3. Implementar Arvion com ferramentas limitadas, branch, diff, testes e Preview.
+4. Não implementar aplicativo VYNTARA no repositório errado.
+
+FASE 7 — MÚSICA E VYNTARA (ESCOPO SEPARADO)
+1. Confirmar repositório/projeto de destino.
+2. Implementar VYNTARA separadamente.
+3. Implementar SoundCloud oficial quando as permissões permitirem.
+4. Implementar música de perfil limitada à playlist autorizada e 117 segundos, se tecnicamente suportado.
+5. Testar autoplay bloqueado, fallback manual, privacidade e persistência.
+
+FASE 8 — VALIDAÇÃO FINAL
+Build, lint, typecheck, testes unitários, integração, regressão, segurança, mobile 390 px, desktop, orientação retrato/paisagem, consumo de memória, carregamento e FPS real.
+
+Não deixe de fazer tarefas independentes só porque uma integração externa está bloqueada. Implemente o que puder e marque o restante com o bloqueio correto.
+
+======================================================================
+19. TESTES OBRIGATÓRIOS
+======================================================================
+
+EXECUTAR, QUANDO DISPONÍVEL:
+- build;
+- lint;
+- typecheck;
+- testes unitários;
+- testes de integração;
+- testes de persistência;
+- testes de autenticação e autorização;
+- testes de transferências e transações;
+- teste de upload e dimensões de imagem;
+- testes do perfil após refresh/logout/login/outro dispositivo;
+- testes da animação de entrada na Preview;
+- testes dos oito planetas, datas, Tempo Real, câmera, zoom e toque;
+- testes de Via Láctea/Universo e carregamento progressivo;
+- teste de FPS real versus limite escolhido;
+- teste de layout em 390 px, retrato, paisagem e desktop;
+- testes FLOCK de mensagens, comunidades, permissões, cosméticos e notificações;
+- testes de falhas de API, token expirado e indisponibilidade;
+- verificação de que nenhum segredo aparece no bundle, logs ou Git.
+
+Para cada teste, registrar APROVADO, FALHOU, NÃO EXECUTADO ou PENDENTE, com evidência ou explicação. Não converter teste não executado em aprovado.
+
+======================================================================
+20. RELATÓRIO FINAL OBRIGATÓRIO
+======================================================================
+
+Ao concluir cada fase importante, apresentar relatório objetivo com:
+
+IDENTIFICAÇÃO
+- produto e módulo;
+- repositório/workspace;
+- branch;
+- commit-base e commit final, se houver;
+- ambiente e Preview testada;
+- data.
+
+DIAGNÓSTICO
+- estado anterior;
+- causa comprovada dos bugs;
+- hipóteses ainda não confirmadas;
+- riscos e dependências.
+
+ALTERAÇÕES
+- arquivos criados;
+- arquivos modificados;
+- arquivos removidos e justificativa;
+- migrations;
+- dependências novas e justificativa;
+- como reverter.
+
+FUNCIONALIDADES
+- o que realmente foi implementado;
+- o que ficou parcial;
+- o que está bloqueado;
+- o que continua planejado.
+
+INTEGRAÇÕES
+- provedores configurados;
+- integrações realmente conectadas;
+- credenciais que dependem do proprietário;
+- URLs oficiais dos painéis e etapas manuais necessárias, sem incluir segredos.
+
+TESTES
+- lista de testes e status;
+- FPS real medido e dispositivo/ambiente, quando medido;
+- viewport mobile e desktop;
+- evidências da Preview.
+
+SEGURANÇA
+- autenticação e permissões auditadas;
+- secrets e tokens protegidos;
+- bypass removido/corrigido, se encontrado;
+- pendências de segurança.
+
+PUBLICAÇÃO
+- informar claramente se houve push, merge ou deploy;
+- não fazer merge nem publicar em produção sem aprovação explícita.
+
+======================================================================
+21. PRIMEIRA AÇÃO AGORA
+======================================================================
+
+Comece pela FASE 0 — AUDITORIA E PROTEÇÃO. Não comece criando telas novas.
+
+Entregue primeiro:
+1. Identificação exata do projeto aberto e da Preview.
+2. Estado do Git e lista das alterações anteriores que ainda existem.
+3. Relatório do que as execuções anteriores realmente alteraram, com atenção aos 13 arquivos do ciclo Gemini 4 Hydrogen.
+4. Auditoria de segurança de autenticação, links de acesso especial, tokens, variáveis e endpoints de inspeção.
+5. Lista dos módulos e funcionalidades existentes, com status real.
+6. Bugs reproduzidos, evidências e causas confirmadas.
+7. Matriz geral de funcionalidades.
+8. Plano de correção priorizado, arquivos previstos, riscos e dependências.
+
+Depois da auditoria, comece pelas correções prioritárias e pela restauração da animação de abertura, trabalhando em branch isolada e preservando a versão atual.
+
+Não responda apenas “feito”, “tudo funcionando” ou “sem bugs”. Mostre evidências verificáveis. Se não conseguir acessar uma parte do workspace, da Preview, de uma API ou de uma credencial, informe exatamente o bloqueio e continue com as partes que estiverem disponíveis.
+
+OBJETIVO FINAL
+Evoluir o NEXUS AXIOM e seus produtos relacionados em um ecossistema organizado, funcional, seguro, expansível e visualmente excelente, sem misturar identidades, sem perder funcionalidades existentes e sem fingir que recursos não testados estão concluídos.

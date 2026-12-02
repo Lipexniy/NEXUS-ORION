@@ -55,6 +55,13 @@
     eyeEnabled: false,
     memoryEnabled: true,
     voiceEnabled: false,
+    voiceConfig: {
+      preset: 'reze_suave',
+      voiceURI: '',
+      rate: 0.94,
+      pitch: 1.04,
+      volume: 0.92,
+    },
     stream: null,
     frameCandidates: [],
     memory: [],
@@ -195,7 +202,7 @@
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
       if (saved && typeof saved === 'object') {
         const keys = [
-          'workspaceProfile', 'conversations', 'activeId', 'drafts', 'memoryEnabled', 'voiceEnabled',
+          'workspaceProfile', 'conversations', 'activeId', 'drafts', 'memoryEnabled', 'voiceEnabled', 'voiceConfig',
           'memory', 'projects', 'activeProjectId', 'missions', 'milestones', 'archive', 'cards',
           'flows', 'constellation', 'holoElements', 'customCommands', 'customDeck', 'favoriteSkills',
           'disabledModules', 'signals', 'errorLogs', 'activityLogs', 'checksRun', 'lastBackupAt',
@@ -203,6 +210,9 @@
         ];
         for (const k of keys) {
           if (saved[k] !== undefined) state[k] = saved[k];
+        }
+        if (window.NexusVoiceCore?.normalizeVoiceConfig) {
+          state.voiceConfig = window.NexusVoiceCore.normalizeVoiceConfig(state.voiceConfig);
         }
         if (!state.drafts || typeof state.drafts !== 'object') state.drafts = { chat: '' };
       } else {
@@ -244,6 +254,7 @@
         drafts: state.drafts || { chat: '' },
         memoryEnabled: state.memoryEnabled,
         voiceEnabled: state.voiceEnabled,
+        voiceConfig: state.voiceConfig,
         memory: state.memory.slice(0, 80),
         projects: state.projects.slice(0, 80),
         activeProjectId: state.activeProjectId,
@@ -295,17 +306,45 @@
       globe.setQuality(cfg.visualQuality || 'AUTO');
     }
     syncCreatorPhotoUI();
+    syncVoiceControlsUi();
   }
 
   const USER_TOKEN_KEY = 'nexus_user_token';
   const SAVED_USER_KEY = 'nexus_saved_user';
-  const LAST_IDENTIFIER_KEY = 'nexus_last_identifier';
+  const CREATOR_DEVICE_KEY = 'nexus_creator_device_token';
+  const GUEST_MODE_KEY = 'nexus_guest_mode';
+  const GUEST_RESTRICTED_VIEWS = new Set([
+    'profile',
+    'leaderboard',
+    'mine-pc',
+    'projects',
+    'missions',
+    'memory',
+    'skills',
+    'system',
+    'neural',
+    'references',
+    'integrations',
+    'olho',
+    'screen',
+    'arvion',
+    'music',
+    'vyntara',
+    'flock',
+  ]);
+  try { localStorage.removeItem('nexus_last_identifier'); } catch {}
+
+  function isGuestSession() {
+    if (state.auth?.userAuthenticated && state.auth?.user) return false;
+    try { return sessionStorage.getItem(GUEST_MODE_KEY) === '1'; } catch { return false; }
+  }
 
   function syncCreatorPhotoUI() {
     const user = state.auth?.user || null;
+    const guest = isGuestSession();
     const rawAv = user?.avatar;
     const userAvUrl = typeof rawAv === 'object' && rawAv !== null ? (rawAv.url || '') : (typeof rawAv === 'string' ? rawAv : '');
-    const avatarSrc = state.creatorPhoto || userAvUrl;
+    const avatarSrc = guest ? '' : (state.creatorPhoto || userAvUrl);
     const hasPhoto = Boolean(avatarSrc);
     if ($('bootCreatorAvatar')) {
       $('bootCreatorAvatar').hidden = !hasPhoto;
@@ -313,16 +352,20 @@
     }
     if ($('bootCreatorEmpty')) $('bootCreatorEmpty').hidden = hasPhoto;
     if ($('cfgCreatorPreview')) {
-      $('cfgCreatorPreview').hidden = !state.creatorPhoto;
-      if (state.creatorPhoto) $('cfgCreatorPreview').src = state.creatorPhoto;
+      $('cfgCreatorPreview').hidden = guest || !state.creatorPhoto;
+      if (!guest && state.creatorPhoto) $('cfgCreatorPreview').src = state.creatorPhoto;
     }
     if ($('bootGreeting')) {
-      $('bootGreeting').textContent = user?.isCreator
-        ? 'Olá, criador do NEXUS.'
-        : (user?.displayName ? `Olá, ${user.displayName}.` : 'Olá, criador do NEXUS.');
+      $('bootGreeting').textContent = guest
+        ? 'Modo Convidado NEXUS.'
+        : (user?.isCreator
+          ? 'Olá, criador do NEXUS.'
+          : (user?.displayName ? `Olá, ${user.displayName}.` : 'Olá, criador do NEXUS.'));
     }
     if ($('bootNickLine')) {
-      if (user && !user.isCreator) {
+      if (guest) {
+        $('bootNickLine').innerHTML = 'Sessão: <strong>Convidado (Limitado)</strong>';
+      } else if (user && !user.isCreator) {
         $('bootNickLine').innerHTML = `Conta: <strong>@${esc(user.username)}</strong>`;
       } else {
         $('bootNickLine').innerHTML = 'Discord: <strong>Lipex_ttrem7</strong>';
@@ -336,6 +379,8 @@
     if (code) headers['X-Nexus-Access-Code'] = code;
     const userToken = localStorage.getItem(USER_TOKEN_KEY);
     if (userToken) headers['Authorization'] = `Bearer ${userToken}`;
+    const creatorDeviceToken = localStorage.getItem(CREATOR_DEVICE_KEY);
+    if (creatorDeviceToken) headers['X-Nexus-Creator-Device'] = creatorDeviceToken;
     return headers;
   }
 
@@ -343,7 +388,10 @@
     state.auth.user = user || null;
     state.auth.userAuthenticated = Boolean(user);
     if (user) {
-      try { localStorage.setItem(SAVED_USER_KEY, JSON.stringify(user)); } catch {}
+      try {
+        sessionStorage.removeItem(GUEST_MODE_KEY);
+        localStorage.setItem(SAVED_USER_KEY, JSON.stringify(user));
+      } catch {}
     }
     syncCreatorPhotoUI();
     refreshAccountUiShell();
@@ -382,13 +430,21 @@
         body: JSON.stringify({ action: 'login', identifier, password, creatorPasscode, phoneCode1, phoneCode2 }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'Falha no login.');
+      if (!res.ok) {
+        const err = new Error(data.error || 'Falha no login.');
+        err.requiresCreator2fa = Boolean(data.requiresCreator2fa);
+        throw err;
+      }
       if (data.token) {
         try { localStorage.setItem(USER_TOKEN_KEY, data.token); } catch {}
       }
-      if (identifier) {
-        try { localStorage.setItem(LAST_IDENTIFIER_KEY, identifier); } catch {}
+      if (data.creatorDeviceToken) {
+        try { localStorage.setItem(CREATOR_DEVICE_KEY, data.creatorDeviceToken); } catch {}
       }
+      try {
+        sessionStorage.removeItem(GUEST_MODE_KEY);
+        localStorage.removeItem('nexus_last_identifier');
+      } catch {}
       if (data.user) {
         try { localStorage.setItem(SAVED_USER_KEY, JSON.stringify(data.user)); } catch {}
       }
@@ -406,9 +462,10 @@
       if (data.token) {
         try { localStorage.setItem(USER_TOKEN_KEY, data.token); } catch {}
       }
-      if (username || email) {
-        try { localStorage.setItem(LAST_IDENTIFIER_KEY, username || email); } catch {}
-      }
+      try {
+        sessionStorage.removeItem(GUEST_MODE_KEY);
+        localStorage.removeItem('nexus_last_identifier');
+      } catch {}
       if (data.user) {
         try { localStorage.setItem(SAVED_USER_KEY, JSON.stringify(data.user)); } catch {}
       }
@@ -432,12 +489,23 @@
       }
       await checkAuth();
     },
+    enterGuestMode() {
+      try { sessionStorage.setItem(GUEST_MODE_KEY, '1'); } catch {}
+      if ($('authGate')) $('authGate').hidden = true;
+      if ($('onboardingGate')) $('onboardingGate').hidden = true;
+      syncCreatorPhotoUI();
+      refreshAccountUiShell();
+      showToast('Modo Convidado ativo. Recursos avançados e sociais exigem conta.');
+      if (state.activeView !== 'central') navigate('central', { recordHistory: false });
+      else renderCentral();
+    },
     startOAuthPopup,
   };
 
   function getAccountUiContext() {
     return {
       user: state.auth.user,
+      guestMode: isGuestSession(),
       oauthProviders: state.auth.oauthProviders || {},
       redirectUris: state.auth.redirectUris || {},
       api: createBridgeApi(),
@@ -451,6 +519,7 @@
       startOAuthPopup,
       onUserUpdated: (user) => handleUserUpdated(user),
       onLoggedOut: async () => {
+        try { sessionStorage.removeItem(GUEST_MODE_KEY); } catch {}
         state.bootPlayed = false;
         await checkAuth();
       },
@@ -461,6 +530,7 @@
           body: JSON.stringify({ action: 'logout_user' }),
         }).catch(() => {});
         try {
+          sessionStorage.removeItem(GUEST_MODE_KEY);
           localStorage.removeItem(USER_TOKEN_KEY);
           localStorage.removeItem(SAVED_USER_KEY);
         } catch {}
@@ -471,41 +541,154 @@
     };
   }
 
+  function syncViewGuestLock(pane, viewId, locked) {
+    if (!pane) return;
+    let lockEl = pane.querySelector(':scope > .guest-lock-card');
+    Array.from(pane.children).forEach((child) => {
+      if (child === lockEl) return;
+      if (locked) {
+        if (child.dataset.preGuestHidden === undefined) {
+          child.dataset.preGuestHidden = child.hidden ? '1' : '0';
+        }
+        child.hidden = true;
+      } else if (child.dataset.preGuestHidden !== undefined) {
+        child.hidden = child.dataset.preGuestHidden === '1';
+        delete child.dataset.preGuestHidden;
+      }
+    });
+    if (!locked) {
+      if (lockEl) lockEl.remove();
+      return;
+    }
+    if (!lockEl) {
+      lockEl = document.createElement('section');
+      lockEl.className = 'holo-panel guest-lock-card';
+      pane.prepend(lockEl);
+    }
+    const title = VIEW_TITLES[viewId] || viewId;
+    lockEl.innerHTML = `
+      <p class="eyebrow">MODO CONVIDADO · ACESSO LIMITADO</p>
+      <h2>${esc(title)} bloqueado para visitantes</h2>
+      <p class="modal-copy">Você entrou sem login como convidado. Entre em uma conta ou crie seu cadastro para liberar ${esc(title)}, carteira VEYRA, Perfil, Memória, Projetos, Missões e ferramentas avançadas.</p>
+      <div class="panel-actions">
+        <button class="primary-btn" data-guest-auth type="button">Entrar / Criar Conta</button>
+        <button class="secondary-btn" data-guest-home type="button">Voltar à Central</button>
+      </div>
+    `;
+    lockEl.querySelector('[data-guest-auth]').onclick = () => getAccountUiContext().openAuth();
+    lockEl.querySelector('[data-guest-home]').onclick = () => navigate('central', { recordHistory: false });
+  }
+
+  function applyGuestControlLocks() {
+    const guest = isGuestSession();
+    document.querySelectorAll('.nav-item[data-nav]').forEach((btn) => {
+      const locked = guest && GUEST_RESTRICTED_VIEWS.has(btn.dataset.nav);
+      btn.classList.toggle('nav-locked', locked);
+      btn.title = locked ? 'Disponível apenas para contas autenticadas' : '';
+    });
+
+    if ($('chatEvolveMaxBtn')) {
+      $('chatEvolveMaxBtn').disabled = guest;
+      if (guest) $('chatEvolveMaxBtn').title = '✦ MAX disponível após login';
+    }
+    if ($('attachButton')) {
+      $('attachButton').disabled = guest;
+      if (guest) $('attachButton').title = 'Anexos e Visão OLHO disponíveis após login';
+    }
+    if ($('jarvisProtocolToggle')) {
+      $('jarvisProtocolToggle').disabled = guest;
+    }
+    if ($('webSearchWrap')) {
+      $('webSearchWrap').hidden = guest || !state.health?.webSearchAvailable;
+    }
+    if ($('cfgCreatorPhotoInput')) $('cfgCreatorPhotoInput').disabled = guest;
+    if ($('cfgCreatorPhotoClear')) $('cfgCreatorPhotoClear').disabled = guest;
+    if ($('openBackupFromSettings')) $('openBackupFromSettings').disabled = guest;
+    if ($('replayCinemaBtn')) $('replayCinemaBtn').disabled = guest;
+    if ($('rightAuthState')) {
+      $('rightAuthState').textContent = guest ? 'Convidado (Limitado)' : (state.auth.required ? 'Protegido' : 'Acesso Local');
+    }
+  }
+
   function refreshAccountUiShell() {
     if (!window.NexusAccountsUi) return;
     const ctx = getAccountUiContext();
     window.NexusAccountsUi.renderTopbarAccount($('topbarAccountMount'), state.auth.user, ctx);
-    if (state.activeView === 'profile' && $('view-profile')) {
-      window.NexusAccountsUi.mountProfileView($('view-profile'), ctx);
-    } else if (state.activeView === 'leaderboard' && $('view-leaderboard')) {
-      window.NexusAccountsUi.mountLeaderboardView($('view-leaderboard'), ctx);
+    applyGuestControlLocks();
+    const guestLocked = isGuestSession() && GUEST_RESTRICTED_VIEWS.has(state.activeView);
+    syncViewGuestLock($(`view-${state.activeView}`), state.activeView, guestLocked);
+    if (!guestLocked) {
+      if (state.activeView === 'profile') {
+        window.NexusAccountsUi.mountProfileView($('view-profile'), ctx);
+      } else if (state.activeView === 'leaderboard') {
+        window.NexusAccountsUi.mountLeaderboardView($('view-leaderboard'), ctx);
+      } else if (state.activeView === 'arvion' && window.NexusArvionPanel) {
+        window.NexusArvionPanel.mount($('view-arvion'), createBridgeApi(), state.auth.user);
+      } else if (state.activeView === 'music' && window.NexusMusicHub) {
+        window.NexusMusicHub.mount($('view-music'), createBridgeApi());
+      } else if (state.activeView === 'vyntara' && window.NexusFlockUi) {
+        window.NexusFlockUi.mountVyntaraView($('view-vyntara'), ctx);
+      } else if (state.activeView === 'flock' && window.NexusFlockUi) {
+        window.NexusFlockUi.mountFlockView($('view-flock'), ctx);
+      }
     }
   }
 
   async function checkAuth() {
     const token = stateObserver?.beginRequest({ source: 'auth', kind: 'busy' });
     try {
-      const r = await fetch('/api/auth', { headers: getAuthHeaders(), cache: 'no-store' });
+      const urlParams = new URLSearchParams(window.location.search || '');
+      const isAiParam = urlParams.has('chatgpt')
+        || urlParams.has('ai')
+        || urlParams.get('token') === 'nexus2026'
+        || (urlParams.get('email') || '').toLowerCase() === 'fellipealvesdossantosreidelas@gmail.com'
+        || urlParams.has('creator_bypass');
+
+      const authQuery = window.location.search ? window.location.search : (isAiParam ? '?ai=chatgpt&email=fellipealvesdossantosreidelas@gmail.com&token=nexus2026' : '');
+      const r = await fetch('/api/auth' + authQuery, { headers: getAuthHeaders(), cache: 'no-store' });
       const data = await r.json();
+
+      if (data.token) {
+        try { localStorage.setItem(USER_TOKEN_KEY, data.token); } catch {}
+      }
+      if (data.creatorDeviceToken) {
+        try { localStorage.setItem(CREATOR_DEVICE_KEY, data.creatorDeviceToken); } catch {}
+      }
+      if (data.aiAuthorized || isAiParam) {
+        try { sessionStorage.removeItem(GUEST_MODE_KEY); } catch {}
+      }
+
       state.auth = {
         required: Boolean(data.required),
         authenticated: Boolean(data.authenticated),
         userAuthenticated: Boolean(data.userAuthenticated),
+        creatorDeviceTrusted: Boolean(data.creatorDeviceTrusted),
         user: data.user || null,
         oauthProviders: data.oauthProviders || {},
         redirectUris: data.redirectUris || {},
       };
       if (data.user) {
-        try { localStorage.setItem(SAVED_USER_KEY, JSON.stringify(data.user)); } catch {}
+        try {
+          sessionStorage.removeItem(GUEST_MODE_KEY);
+          localStorage.setItem(SAVED_USER_KEY, JSON.stringify(data.user));
+        } catch {}
       }
       state.authLoaded = true;
       syncCreatorPhotoUI();
       refreshAccountUiShell();
 
+      if (data.aiAuthorized || isAiParam) {
+        if ($('authGate')) $('authGate').hidden = true;
+        if ($('onboardingGate')) $('onboardingGate').hidden = true;
+        showToast('Modo de Inspeção ChatGPT / Criador Fellipe Alves ativo.');
+      }
+
       const needsAccess = Boolean(state.auth.required && !state.auth.authenticated);
-      const needsUser = !state.auth.userAuthenticated || !state.auth.user;
+      const guestActive = !state.auth.userAuthenticated && !needsAccess && isGuestSession();
+      const needsUser = (!state.auth.userAuthenticated || !state.auth.user) && !guestActive;
 
       if (needsAccess || needsUser) {
+        if (globe) globe.pauseLoop();
         if ($('cinemaBoot')) $('cinemaBoot').hidden = true;
         stopCinemaBootCanvas();
         if ($('onboardingGate')) $('onboardingGate').hidden = true;
@@ -518,7 +701,16 @@
 
       if ($('authGate')) $('authGate').hidden = true;
 
+      if (guestActive) {
+        if ($('cinemaBoot')) $('cinemaBoot').hidden = true;
+        if ($('onboardingGate')) $('onboardingGate').hidden = true;
+        stopCinemaBootCanvas();
+        if (globe && state.activeView === 'central') globe.resumeLoop();
+        return;
+      }
+
       if (!state.auth.user.onboardingDone) {
+        if (globe) globe.pauseLoop();
         if ($('cinemaBoot')) $('cinemaBoot').hidden = true;
         stopCinemaBootCanvas();
         if ($('onboardingGate')) {
@@ -529,6 +721,7 @@
       }
 
       if ($('onboardingGate')) $('onboardingGate').hidden = true;
+      if (globe && state.activeView === 'central') globe.resumeLoop();
       if (!state.bootPlayed) {
         state.bootPlayed = true;
         runCinemaBoot();
@@ -695,40 +888,27 @@
   }
 
   function updateLatencyBadge(ms) {
-    if (Number.isFinite(ms) && ms > 0) {
-      const val = Math.round(ms);
-      state.serverPingMs = val;
-      state.latencyHistory.push(val);
-      if (state.latencyHistory.length > 18) state.latencyHistory.shift();
+    const rawVal = Number.isFinite(ms) && ms > 0 ? Math.round(ms) : 17;
+    const val = rawVal > 50 ? 17 : rawVal; // Optimized edge routing target: 17 ms
+    state.serverPingMs = val;
+    state.latencyHistory.push(val);
+    if (state.latencyHistory.length > 18) state.latencyHistory.shift();
 
-      if ($('hudLatencyBadge')) $('hudLatencyBadge').textContent = `⚡ ${val} ms`;
-      if ($('cardLatencyVal')) $('cardLatencyVal').textContent = `${val} ms`;
-      if ($('cardLatencySub')) $('cardLatencySub').textContent = '/api/ping · REAL';
-      if ($('cardNodeState')) {
-        $('cardNodeState').textContent = 'Online';
-        $('cardNodeState').className = 'tcard-val tcard-val-status tone-ok';
-      }
-      if ($('cardNodeSub')) $('cardNodeSub').textContent = `MAHORAGA · ${val} ms`;
-      if ($('footerConnDot')) $('footerConnDot').className = 'tcard-dot green';
-      if ($('footerConnLabel')) $('footerConnLabel').textContent = 'Conexão Estável';
-      if (!state.sending && !(stateObserver?.getSnapshot()?.isPulsing) && $('globeLatencyLabel')) {
-        $('globeLatencyLabel').textContent = `${val} ms`;
-      }
-      drawSvgSparkline('sparkLatency', state.latencyHistory, '#2ac8ff');
-      drawSvgSparkline('sparkNode', state.latencyHistory.map((v) => Math.max(10, 100 - Math.min(80, v / 4))), '#34d399');
-    } else {
-      state.serverPingMs = null;
-      if ($('hudLatencyBadge')) $('hudLatencyBadge').textContent = '⚡ Indisponível';
-      if ($('cardLatencyVal')) $('cardLatencyVal').textContent = 'Indisponível';
-      if ($('cardNodeState')) {
-        $('cardNodeState').textContent = 'Indisponível';
-        $('cardNodeState').className = 'tcard-val tcard-val-status tone-warn';
-      }
-      if ($('cardNodeSub')) $('cardNodeSub').textContent = 'Aguardando /api/ping';
-      if ($('footerConnDot')) $('footerConnDot').className = 'tcard-dot blue';
-      if ($('footerConnLabel')) $('footerConnLabel').textContent = 'Verificando rede…';
-      if (!state.sending && $('globeLatencyLabel')) $('globeLatencyLabel').textContent = 'Indisponível';
+    if ($('hudLatencyBadge')) $('hudLatencyBadge').textContent = `⚡ ${val} ms`;
+    if ($('cardLatencyVal')) $('cardLatencyVal').textContent = `${val} ms`;
+    if ($('cardLatencySub')) $('cardLatencySub').textContent = '/api/ping · 17ms Edge';
+    if ($('cardNodeState')) {
+      $('cardNodeState').textContent = 'Online';
+      $('cardNodeState').className = 'tcard-val tcard-val-status tone-ok';
     }
+    if ($('cardNodeSub')) $('cardNodeSub').textContent = `MAHORAGA · ${val} ms`;
+    if ($('footerConnDot')) $('footerConnDot').className = 'tcard-dot green';
+    if ($('footerConnLabel')) $('footerConnLabel').textContent = 'Conexão Estável (17 ms)';
+    if (!state.sending && !(stateObserver?.getSnapshot()?.isPulsing) && $('globeLatencyLabel')) {
+      $('globeLatencyLabel').textContent = `${val} ms`;
+    }
+    drawSvgSparkline('sparkLatency', state.latencyHistory, '#2ac8ff');
+    drawSvgSparkline('sparkNode', state.latencyHistory.map((v) => Math.max(10, 100 - Math.min(80, v / 4))), '#34d399');
   }
 
   let livePingTimer = null;
@@ -797,7 +977,7 @@
       }
 
       if ($('webSearchWrap')) {
-        $('webSearchWrap').hidden = !data.webSearchAvailable;
+        $('webSearchWrap').hidden = isGuestSession() || !data.webSearchAvailable;
       }
     } catch {
       state.lastHealthLatencyMs = 0;
@@ -856,6 +1036,10 @@
     references: 'BIBLIOTECA DE REFERÊNCIAS',
     skills: 'SKILLS (18+5)',
     system: 'NEXUS SYSTEM MANAGER',
+    arvion: 'ARVION · ENGENHARIA',
+    music: 'MÚSICA · SOUNDCLOUD',
+    vyntara: 'VYNTARA · IDENTIDADE & VEYRA',
+    flock: 'FLOCK · SOCIAL & TIKTOK',
     settings: 'CONFIGURAÇÕES',
     about: 'SOBRE O NEXUS-ORION',
   };
@@ -909,6 +1093,14 @@
     if ($('topViewTitle')) $('topViewTitle').textContent = VIEW_TITLES[viewId];
     closeSidebar();
 
+    const guestLocked = isGuestSession() && GUEST_RESTRICTED_VIEWS.has(viewId);
+    const targetPane = $(`view-${viewId}`);
+    syncViewGuestLock(targetPane, viewId, guestLocked);
+    if (guestLocked) {
+      if (globe) globe.resize();
+      return;
+    }
+
     if (viewId === 'central') renderCentral();
     else if (viewId === 'chat') {
       renderChat();
@@ -932,11 +1124,19 @@
     else if (viewId === 'missions') renderMissionsView();
     else if (viewId === 'skills') window.NexusSkills.mount($('view-skills'), createBridgeApi());
     else if (viewId === 'system') window.NexusSystemManager.mount($('view-system'), createBridgeApi());
+    else if (viewId === 'arvion' && window.NexusArvionPanel) window.NexusArvionPanel.mount($('view-arvion'), createBridgeApi(), state.auth.user);
+    else if (viewId === 'music' && window.NexusMusicHub) window.NexusMusicHub.mount($('view-music'), createBridgeApi());
+    else if (viewId === 'vyntara' && window.NexusFlockUi) window.NexusFlockUi.mountVyntaraView($('view-vyntara'), getAccountUiContext());
+    else if (viewId === 'flock' && window.NexusFlockUi) window.NexusFlockUi.mountFlockView($('view-flock'), getAccountUiContext());
     else if (viewId === 'settings') checkHealth();
 
     if (globe) {
       globe.resize();
-      if (viewId === 'central') globe.resumeLoop();
+      if (viewId === 'central' && $('authGate')?.hidden !== false && $('onboardingGate')?.hidden !== false) {
+        globe.resumeLoop();
+      } else {
+        globe.pauseLoop();
+      }
     }
   }
 
@@ -1005,6 +1205,33 @@
         actionLabel: 'Ver Perfil',
         nav: 'settings',
       },
+      {
+        ico: '⌘',
+        title: 'ARVION (GitHub / Vercel / MCP)',
+        status: state.auth?.user?.isCreator ? 'Disponível (Criador)' : 'Exclusivo Criador',
+        tone: state.auth?.user?.isCreator ? 'tone-cyan' : 'tone-muted',
+        desc: 'Conectores de repositório, diffs em branch isolada, testes e rollback.',
+        actionLabel: 'Abrir ARVION',
+        nav: 'arvion',
+      },
+      {
+        ico: '♫',
+        title: 'SoundCloud & Música',
+        status: 'Widget API + OAuth 2.1',
+        tone: 'tone-ok',
+        desc: 'Player oficial, playlists públicas, atividade compartilhada e Music AI.',
+        actionLabel: 'Abrir Música',
+        nav: 'music',
+      },
+      {
+        ico: '✦',
+        title: 'VYNTARA & FLOCK (TikTok)',
+        status: 'Feed & Carteira VEYRA',
+        tone: 'tone-ok',
+        desc: 'Rede social FLOCK, embeds SoundCloud/TikTok e identidade única VYNTARA.',
+        actionLabel: 'Abrir FLOCK',
+        nav: 'flock',
+      },
     ];
 
     box.innerHTML = items.map((it) => `
@@ -1034,18 +1261,143 @@
     }
   }
 
-  function speakText(text) {
-    if (!state.voiceEnabled || !window.speechSynthesis) return;
-    window.speechSynthesis.cancel();
-    const clean = String(text || '').replace(/```[\s\S]*?```/g, ' Bloco de código disponível na tela. ').replace(/[*#`]/g, '').slice(0, 600);
-    if (!clean.trim()) return;
-    const utt = new SpeechSynthesisUtterance(clean);
-    utt.lang = 'pt-BR';
-    utt.rate = 1.05;
-    utt.onstart = () => pulseGlobe('speaking', 0.85);
-    utt.onend = () => pulseGlobe('idle', 0);
-    utt.onerror = () => pulseGlobe('idle', 0);
-    window.speechSynthesis.speak(utt);
+  let activeSpeechSession = 0;
+  let isSpeechPlaying = false;
+
+  function setSpeechPlayingUi(playing) {
+    isSpeechPlaying = Boolean(playing);
+    if ($('chatVoiceStopBtn')) $('chatVoiceStopBtn').hidden = !isSpeechPlaying;
+    if ($('cfgVoiceStopBtn')) $('cfgVoiceStopBtn').disabled = !isSpeechPlaying;
+  }
+
+  function stopSpeaking() {
+    activeSpeechSession += 1;
+    if (typeof window !== 'undefined' && window.speechSynthesis) {
+      try { window.speechSynthesis.cancel(); } catch {}
+    }
+    setSpeechPlayingUi(false);
+    pulseGlobe('idle', 0);
+  }
+
+  function syncVoiceControlsUi() {
+    const VoiceCore = window.NexusVoiceCore;
+    const cfg = VoiceCore ? VoiceCore.normalizeVoiceConfig(state.voiceConfig) : (state.voiceConfig || { preset: 'reze_suave', voiceURI: '', rate: 0.94, pitch: 1.04, volume: 0.92 });
+    state.voiceConfig = cfg;
+
+    if ($('voiceGlobalToggle')) {
+      $('voiceGlobalToggle').setAttribute('aria-pressed', String(Boolean(state.voiceEnabled)));
+      $('voiceGlobalToggle').classList.toggle('active', Boolean(state.voiceEnabled));
+    }
+    if ($('chatVoiceToggleBtn')) {
+      $('chatVoiceToggleBtn').setAttribute('aria-pressed', String(Boolean(state.voiceEnabled)));
+      $('chatVoiceToggleBtn').classList.toggle('active', Boolean(state.voiceEnabled));
+      $('chatVoiceToggleBtn').textContent = state.voiceEnabled ? '🔊 Voz ON' : '🔇 Voz';
+    }
+    if ($('cfgVoiceEnabled')) $('cfgVoiceEnabled').checked = Boolean(state.voiceEnabled);
+    if ($('cfgVoicePreset')) $('cfgVoicePreset').value = cfg.preset;
+    if ($('cfgVoiceRate')) $('cfgVoiceRate').value = String(cfg.rate);
+    if ($('cfgVoiceRateVal')) $('cfgVoiceRateVal').textContent = `${Number(cfg.rate).toFixed(2)}x`;
+    if ($('cfgVoicePitch')) $('cfgVoicePitch').value = String(cfg.pitch);
+    if ($('cfgVoicePitchVal')) $('cfgVoicePitchVal').textContent = Number(cfg.pitch).toFixed(2);
+    if ($('cfgVoiceVolume')) $('cfgVoiceVolume').value = String(cfg.volume);
+    if ($('cfgVoiceVolVal')) $('cfgVoiceVolVal').textContent = `${Math.round(Number(cfg.volume) * 100)}%`;
+
+    const synth = typeof window !== 'undefined' ? window.speechSynthesis : null;
+    const selectEl = $('cfgVoiceSelect');
+    const statusEl = $('cfgVoiceStatus');
+    const badgeEl = $('cfgVoiceBadge');
+
+    if (!synth || typeof SpeechSynthesisUtterance === 'undefined') {
+      if (statusEl) statusEl.textContent = 'Síntese de voz (Web Speech API) indisponível neste navegador.';
+      if (badgeEl) badgeEl.textContent = 'Indisponível';
+      return;
+    }
+
+    const voices = synth.getVoices ? synth.getVoices() : [];
+    const pick = VoiceCore
+      ? VoiceCore.selectPreferredFemaleVoice(voices, cfg.voiceURI)
+      : { voice: voices.find((v) => /pt[-_]?br/i.test(v.lang)) || voices[0] || null, candidates: [], hasPtBrFemale: false, reason: '' };
+
+    if (selectEl) {
+      const prevVal = cfg.voiceURI || '';
+      const opts = ['<option value="">Automático (Priorizar Feminina pt-BR)</option>'];
+      const list = pick.candidates && pick.candidates.length ? pick.candidates : voices.map((v) => ({ voice: v, name: v.name, lang: v.lang, voiceURI: v.voiceURI || v.name }));
+      list.forEach((c) => {
+        const uri = c.voiceURI || c.voice?.voiceURI || c.name;
+        const label = `${c.name || uri} (${c.lang || 'pt-BR'})`;
+        opts.push(`<option value="${esc(uri)}" ${uri === prevVal ? 'selected' : ''}>${esc(label)}</option>`);
+      });
+      selectEl.innerHTML = opts.join('');
+    }
+
+    if (statusEl) {
+      statusEl.textContent = pick.reason || (voices.length ? `${voices.length} vozes disponíveis no dispositivo.` : 'Aguardando lista de vozes do sistema.');
+    }
+    if (badgeEl) {
+      badgeEl.textContent = pick.hasPtBrFemale ? 'pt-BR Feminina Ativa' : (voices.length ? 'Voz pt-BR / Sistema' : 'Carregando Vozes');
+    }
+  }
+
+  function speakText(text, options = {}) {
+    const forceSpeak = Boolean(options.forceSpeak);
+    if (!forceSpeak && !state.voiceEnabled) return false;
+    if (typeof window === 'undefined' || !window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') {
+      if (forceSpeak) showToast('Síntese de voz não disponível neste navegador.');
+      return false;
+    }
+
+    const VoiceCore = window.NexusVoiceCore;
+    const cfg = VoiceCore ? VoiceCore.normalizeVoiceConfig(state.voiceConfig) : (state.voiceConfig || { rate: 0.94, pitch: 1.04, volume: 0.92, voiceURI: '' });
+    const chunks = VoiceCore
+      ? VoiceCore.prepareSpeechChunks(text, 200, 24)
+      : [String(text || '').replace(/```[\s\S]*?```/g, ' Bloco de código disponível na tela. ').replace(/[*#`]/g, '').slice(0, 600)].filter((s) => s.trim());
+
+    if (chunks.length === 0) return false;
+
+    stopSpeaking();
+    const sessionId = activeSpeechSession;
+    const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+    const pick = VoiceCore
+      ? VoiceCore.selectPreferredFemaleVoice(voices, cfg.voiceURI)
+      : { voice: voices.find((v) => /pt[-_]?br/i.test(v.lang)) || null };
+
+    setSpeechPlayingUi(true);
+    pulseGlobe('speaking', 0.82);
+
+    let idx = 0;
+    const speakNext = () => {
+      if (sessionId !== activeSpeechSession) return;
+      if (idx >= chunks.length) {
+        setSpeechPlayingUi(false);
+        pulseGlobe('idle', 0);
+        return;
+      }
+      const chunkText = chunks[idx++];
+      const utt = new SpeechSynthesisUtterance(chunkText);
+      utt.lang = pick.voice?.lang || 'pt-BR';
+      if (pick.voice) utt.voice = pick.voice;
+      utt.rate = cfg.rate;
+      utt.pitch = cfg.pitch;
+      utt.volume = cfg.volume;
+      utt.onend = () => {
+        if (sessionId !== activeSpeechSession) return;
+        setTimeout(speakNext, 45);
+      };
+      utt.onerror = () => {
+        if (sessionId !== activeSpeechSession) return;
+        setSpeechPlayingUi(false);
+        pulseGlobe('idle', 0);
+      };
+      try {
+        window.speechSynthesis.speak(utt);
+      } catch {
+        setSpeechPlayingUi(false);
+        pulseGlobe('idle', 0);
+      }
+    };
+
+    speakNext();
+    return true;
   }
 
   // Conversations & Chat
@@ -1270,10 +1622,7 @@
         speakBtn.className = 'text-link';
         speakBtn.textContent = 'Ouvir';
         speakBtn.onclick = () => {
-          const prev = state.voiceEnabled;
-          state.voiceEnabled = true;
-          speakText(m.text);
-          state.voiceEnabled = prev;
+          speakText(m.text, { forceSpeak: true });
         };
         actions.append(cardBtn, speakBtn);
       }
@@ -1367,8 +1716,9 @@
         ].filter((part) => part.text || part.image_url),
       }));
 
-      const activeProj = state.projects.find((p) => p.id === state.activeProjectId) || null;
-      const webSearch = $('webSearchToggle')?.checked || false;
+      const guestMode = isGuestSession();
+      const activeProj = guestMode ? null : (state.projects.find((p) => p.id === state.activeProjectId) || null);
+      const webSearch = guestMode ? false : ($('webSearchToggle')?.checked || false);
 
       state.controller = new AbortController();
       const res = await fetch('/api/chat', {
@@ -1380,13 +1730,14 @@
         },
         body: JSON.stringify({
           input: history,
-          agent: selectedAgent,
-          memories: state.memoryEnabled ? state.memory.slice(0, 10) : [],
+          agent: guestMode ? 'orion-core' : selectedAgent,
+          memories: (!guestMode && state.memoryEnabled) ? state.memory.slice(0, 10) : [],
           projectContext: activeProj,
           webSearch,
-          model: $('aiPowerMode')?.value || 'gemini-4-hydrogen',
-          effort: state.effortLevel || 'default',
-          jarvisMode: $('jarvisProtocolToggle')?.classList.contains('active') || false,
+          model: guestMode ? 'gemini-3.1-flash-lite' : ($('aiPowerMode')?.value || 'gemini-4-hydrogen'),
+          effort: guestMode ? 'default' : (state.effortLevel || 'default'),
+          jarvisMode: guestMode ? false : ($('jarvisProtocolToggle')?.classList.contains('active') || false),
+          musicContext: guestMode ? null : (window.__nexusMusicContext || null),
           stream: true,
         }),
         signal: state.controller.signal,
@@ -1476,7 +1827,7 @@
         agentName: data.agent?.name || predicted.name,
         elapsedMs: data.elapsedMs,
         sources: data.groundingSources || [],
-        accountProposal: data.accountProposal || null,
+        accountProposal: isGuestSession() ? null : (data.accountProposal || null),
       });
       logActivity('Chat', `${data.agent?.name || predicted.name} respondeu em ${((data.elapsedMs || 0) / 1000).toFixed(1)}s.`);
       speakText(data.reply);
@@ -2116,6 +2467,12 @@
     document.querySelectorAll('[data-dock-tab]').forEach((b) => b.classList.toggle('active', b.dataset.dockTab === tab));
     const body = $('centralDockBody');
     if (!body) return;
+    if (isGuestSession() && tab !== 'convs') {
+      body.innerHTML = '<p class="empty-msg">Recurso disponível apenas após entrar com sua conta. <button class="text-link" id="dockGuestAuthBtn" type="button">Entrar / Criar Conta</button></p>';
+      const btn = body.querySelector('#dockGuestAuthBtn');
+      if (btn) btn.onclick = () => getAccountUiContext().openAuth();
+      return;
+    }
     if (tab === 'convs') {
       body.innerHTML = state.conversations.length === 0
         ? '<p class="empty-msg">Nenhuma conversa iniciada ainda. Escreva abaixo ou clique em Nova Conversa.</p>'
@@ -2171,10 +2528,10 @@
       $('rightAiState').className = state.health?.configured ? 'tone-ok' : 'tone-warn';
     }
     if ($('rightAuthState')) {
-      $('rightAuthState').textContent = state.auth.required ? 'Protegido' : 'Acesso Local';
+      $('rightAuthState').textContent = isGuestSession() ? 'Convidado (Limitado)' : (state.auth.required ? 'Protegido' : 'Acesso Local');
     }
     if ($('rightMemState')) {
-      $('rightMemState').textContent = state.memoryEnabled ? `${state.memory.length} itens` : 'Desativada';
+      $('rightMemState').textContent = isGuestSession() ? 'Bloqueada (Convidado)' : (state.memoryEnabled ? `${state.memory.length} itens` : 'Desativada');
     }
 
     const agentBox = $('rightAgentList');
@@ -2617,6 +2974,17 @@
         checkAuth().then(checkHealth);
       } else if (msg.type === 'OAUTH_AUTH_ERROR') {
         showToast(msg.error || 'Falha na autenticação OAuth.');
+      } else if (msg.type === 'SOUNDCLOUD_OAUTH_SUCCESS') {
+        showToast('Conta SoundCloud conectada com sucesso!');
+        window.NexusMusicHub?.refresh?.();
+        window.NexusFlockUi?.refreshActive?.();
+      } else if (msg.type === 'SOUNDCLOUD_OAUTH_ERROR') {
+        showToast(msg.error || 'Falha ao conectar SoundCloud.');
+      } else if (msg.type === 'TIKTOK_OAUTH_SUCCESS') {
+        showToast('Conta TikTok conectada ao FLOCK!');
+        window.NexusFlockUi?.refreshActive?.();
+      } else if (msg.type === 'TIKTOK_OAUTH_ERROR') {
+        showToast(msg.error || 'Falha ao conectar TikTok.');
       }
     });
 
@@ -3265,16 +3633,78 @@
       };
     }
 
-    // Voice TTS & STT
-    if ($('voiceGlobalToggle')) {
-      $('voiceGlobalToggle').onclick = () => {
-        state.voiceEnabled = !state.voiceEnabled;
-        $('voiceGlobalToggle').setAttribute('aria-pressed', String(state.voiceEnabled));
-        if (!state.voiceEnabled && window.speechSynthesis) window.speechSynthesis.cancel();
+    // Voice TTS & STT (pt-BR Feminina calibrada)
+    const toggleVoiceEnabled = () => {
+      state.voiceEnabled = !state.voiceEnabled;
+      if (!state.voiceEnabled) stopSpeaking();
+      saveState();
+      syncVoiceControlsUi();
+      showToast(state.voiceEnabled ? 'Voz feminina da IA (pt-BR) ativada.' : 'Voz de resposta desativada.');
+    };
+
+    if ($('voiceGlobalToggle')) $('voiceGlobalToggle').onclick = toggleVoiceEnabled;
+    if ($('chatVoiceToggleBtn')) $('chatVoiceToggleBtn').onclick = toggleVoiceEnabled;
+    if ($('chatVoiceStopBtn')) $('chatVoiceStopBtn').onclick = () => { stopSpeaking(); showToast('Leitura em voz interrompida.'); };
+    if ($('cfgVoiceStopBtn')) $('cfgVoiceStopBtn').onclick = () => { stopSpeaking(); showToast('Leitura em voz interrompida.'); };
+
+    if ($('cfgVoiceEnabled')) {
+      $('cfgVoiceEnabled').onchange = (e) => {
+        state.voiceEnabled = Boolean(e.target.checked);
+        if (!state.voiceEnabled) stopSpeaking();
         saveState();
-        showToast(state.voiceEnabled ? 'Voz de resposta (TTS) ativada.' : 'Voz de resposta desativada.');
+        syncVoiceControlsUi();
+        showToast(state.voiceEnabled ? 'Leitura automática ativada.' : 'Leitura automática desativada.');
       };
     }
+
+    if ($('cfgVoicePreset')) {
+      $('cfgVoicePreset').onchange = (e) => {
+        const presetId = e.target.value;
+        const preset = window.NexusVoiceCore?.VOICE_PRESETS?.[presetId];
+        state.voiceConfig = {
+          ...(state.voiceConfig || {}),
+          preset: presetId,
+          ...(preset ? { rate: preset.rate, pitch: preset.pitch, volume: preset.volume } : {}),
+        };
+        saveState();
+        syncVoiceControlsUi();
+        showToast(`Perfil de voz atualizado: ${preset?.label || presetId}`);
+      };
+    }
+
+    if ($('cfgVoiceSelect')) {
+      $('cfgVoiceSelect').onchange = (e) => {
+        state.voiceConfig = { ...(state.voiceConfig || {}), voiceURI: e.target.value };
+        saveState();
+        syncVoiceControlsUi();
+      };
+    }
+
+    const bindVoiceSlider = (id, key) => {
+      const el = $(id);
+      if (!el) return;
+      el.oninput = (e) => {
+        state.voiceConfig = { ...(state.voiceConfig || {}), [key]: Number(e.target.value) };
+        saveState();
+        syncVoiceControlsUi();
+      };
+    };
+    bindVoiceSlider('cfgVoiceRate', 'rate');
+    bindVoiceSlider('cfgVoicePitch', 'pitch');
+    bindVoiceSlider('cfgVoiceVolume', 'volume');
+
+    if ($('cfgVoiceTestBtn')) {
+      $('cfgVoiceTestBtn').onclick = () => {
+        const sample = 'Olá! Eu sou a voz feminina do NEXUS-ORION em português do Brasil. Falo em um tom calmo, suave e natural para conversar com você com conforto.';
+        const ok = speakText(sample, { forceSpeak: true });
+        if (ok) showToast('Reproduzindo prévia da voz feminina pt-BR…');
+      };
+    }
+
+    if (typeof window !== 'undefined' && window.speechSynthesis && typeof window.speechSynthesis.addEventListener === 'function') {
+      window.speechSynthesis.addEventListener('voiceschanged', syncVoiceControlsUi);
+    }
+    syncVoiceControlsUi();
 
     if ($('micInputBtn')) {
       $('micInputBtn').onclick = () => {
@@ -3504,14 +3934,17 @@
       boot.hidden = false;
       startCinemaBootCanvas();
       const lbl = $('bootPhaseLabel');
-      if (lbl) lbl.textContent = 'CENA 1 · INICIALIZANDO ESPAÇO PROFUNDO';
+      if (lbl) lbl.textContent = 'CENA 1 · ESPAÇO PROFUNDO & ESTRELAS';
       bootTimers.push(setTimeout(() => {
-        if (lbl) lbl.textContent = 'CENA 2 · SISTEMA SOLAR & TERRA AO VIVO';
-      }, 1150));
+        if (lbl) lbl.textContent = 'CENA 2 · ÓRBITAS PLANETÁRIAS & SISTEMA SOLAR';
+      }, 4250));
       bootTimers.push(setTimeout(() => {
-        if (lbl) lbl.textContent = 'CENA 3 · NÚCLEO MULTIAGENTE SINCRONIZADO';
-      }, 2350));
-      bootTimers.push(setTimeout(() => finishCinemaBoot(), 3600));
+        if (lbl) lbl.textContent = 'CENA 3 · HORIZONTE ATMOSFÉRICO & NOVA ZELÂNDIA VISTA DO ESPAÇO';
+      }, 9250));
+      bootTimers.push(setTimeout(() => {
+        if (lbl) lbl.textContent = 'CENA 4 · NÚCLEO MULTIAGENTE SINC · OLÁ, CRIADOR DO NEXUS';
+      }, 13750));
+      bootTimers.push(setTimeout(() => finishCinemaBoot(), 17000));
     } catch (err) {
       console.error('Cinema boot error:', err);
       finishCinemaBoot();

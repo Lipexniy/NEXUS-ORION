@@ -82,6 +82,10 @@
         <button class="nav-item" data-nav="leaderboard" type="button"><span class="nav-ico">★</span><span>Classificação</span></button>
         <button class="nav-item" data-nav="olho" type="button"><span class="nav-ico">◎</span><span>Visão</span><i class="state-dot" id="olhoNavDot"></i></button>
         <button class="nav-item" data-nav="projects" type="button"><span class="nav-ico">⬡</span><span>Projetos</span></button>
+        <button class="nav-item" data-nav="arvion" type="button"><span class="nav-ico">⌘</span><span>ARVION Dev</span></button>
+        <button class="nav-item" data-nav="music" type="button"><span class="nav-ico">♫</span><span>Música · SC</span></button>
+        <button class="nav-item" data-nav="vyntara" type="button"><span class="nav-ico">❖</span><span>VYNTARA</span></button>
+        <button class="nav-item" data-nav="flock" type="button"><span class="nav-ico">✦</span><span>FLOCK Social</span></button>
         <div class="nav-group-label">SISTEMAS &amp; MAIS</div>
         <button class="nav-item" data-nav="integrations" type="button"><span class="nav-ico">⊞</span><span>Integrações</span></button>
         <button class="nav-item" data-nav="solar" type="button"><span class="nav-ico">☼</span><span>Sistema Solar 3D</span></button>
@@ -172,6 +176,8 @@
             <h1>NEXUS GLOBAL</h1>
             <p class="global-subtitle">GLOBAL OPTICAL BACKBONE · Visualização de rede</p>
           </header>
+
+          <div id="nexusValkyrieBannerContainer"></div>
 
           <!-- Full-Stage 3D Globe + Framed Corner HUD (PC & Mobile unified) -->
           <div class="central-global-stage" id="centralGlobalStage">
@@ -337,7 +343,7 @@
 
               <section class="holo-panel" id="hudAgentsPanel" aria-label="Agentes Ativos">
                 <div class="panel-head-row">
-                  <h3>Agentes Ativos (9)</h3>
+                  <h3>Agentes Ativos (11)</h3>
                   <button class="text-link" data-nav-jump="skills" type="button">Skills →</button>
                 </div>
                 <div class="agent-list" id="rightAgentList"></div>
@@ -396,6 +402,8 @@
               </div>
             </div>
             <div class="chat-top-controls">
+              <button class="secondary-btn btn-xs" id="chatVoiceToggleBtn" type="button" aria-pressed="false" title="Alternar Voz Feminina da IA (pt-BR)">🔊 Voz</button>
+              <button class="danger-btn btn-xs" id="chatVoiceStopBtn" type="button" hidden title="Parar leitura em voz">■ Parar</button>
               <button class="primary-btn btn-xs" id="chatNewConvBtn" type="button">＋ Nova</button>
               <button class="secondary-btn btn-xs" id="chatEvolveMaxBtn" type="button" title="Evoluir Inteligência para Máximo">✦ MAX</button>
               <button class="secondary-btn btn-xs" data-nav-back="central" type="button">← Voltar</button>
@@ -496,6 +504,8 @@
                     <option value="reviewer">REVIEWER</option>
                     <option value="researcher">RESEARCHER</option>
                     <option value="planner">PLANNER</option>
+                    <option value="arvion">ARVION</option>
+                    <option value="music-curator">MUSIC AI</option>
                   </select>
 
                   <button class="modern-agent-model-chip" id="powerPopoverTrigger" type="button" title="Selecionar Modelo e Nível de Esforço">
@@ -745,6 +755,18 @@
       <!-- VIEW 14: BIBLIOTECA DE REFERÊNCIAS -->
       <section class="view-pane" id="view-references" hidden></section>
 
+      <!-- VIEW: ARVION ENGENHARIA -->
+      <section class="view-pane" id="view-arvion" hidden></section>
+
+      <!-- VIEW: MÚSICA & SOUNDCLOUD -->
+      <section class="view-pane" id="view-music" hidden></section>
+
+      <!-- VIEW: VYNTARA HUB -->
+      <section class="view-pane" id="view-vyntara" hidden></section>
+
+      <!-- VIEW: FLOCK SOCIAL -->
+      <section class="view-pane" id="view-flock" hidden></section>
+
       <!-- VIEW 14B: INTEGRAÇÕES REAIS -->
       <section class="view-pane" id="view-integrations" hidden>
         <div class="module-header">
@@ -851,6 +873,86 @@
             </div>
           </section>
         </div>
+
+        <section class="holo-panel" style="margin-top:14px">
+          <div class="panel-head-row">
+            <div>
+              <h3>Voz Feminina da IA (pt-BR Natural)</h3>
+              <p class="panel-note">Leitura suave, acolhedora e pausada em Português do Brasil, sem cortes bruscos nem entonação robótica.</p>
+            </div>
+            <span class="badge-chip tone-cyan" id="cfgVoiceBadge">Aguardando voz…</span>
+          </div>
+          <div class="split-2">
+            <div>
+              <div class="check-stack" style="margin-bottom:10px">
+                <label><input type="checkbox" id="cfgVoiceEnabled"> Ler respostas da IA automaticamente</label>
+              </div>
+              <label for="cfgVoicePreset">Estilo Vocal Feminino
+                <select id="cfgVoicePreset">
+                  <option value="reze_suave">Suave &amp; Natural (pt-BR · Padrão)</option>
+                  <option value="clara_conversa">Conversacional Clara (pt-BR)</option>
+                  <option value="narracao_calma">Leitura Pausada (pt-BR)</option>
+                </select>
+              </label>
+              <label for="cfgVoiceSelect">Voz do Dispositivo / Navegador
+                <select id="cfgVoiceSelect">
+                  <option value="">Automático (Priorizar Feminina pt-BR)</option>
+                </select>
+              </label>
+              <p class="panel-note" id="cfgVoiceStatus">Detectando vozes disponíveis no navegador…</p>
+            </div>
+            <div>
+              <div class="voice-sliders-grid">
+                <label><span class="voice-slider-head">Cadência / Velocidade <b id="cfgVoiceRateVal">0.94x</b></span>
+                  <input id="cfgVoiceRate" type="range" min="0.72" max="1.25" step="0.02" value="0.94">
+                </label>
+                <label><span class="voice-slider-head">Suavidade / Tom <b id="cfgVoicePitchVal">1.04</b></span>
+                  <input id="cfgVoicePitch" type="range" min="0.82" max="1.25" step="0.02" value="1.04">
+                </label>
+                <label><span class="voice-slider-head">Volume <b id="cfgVoiceVolVal">92%</b></span>
+                  <input id="cfgVoiceVolume" type="range" min="0.1" max="1" step="0.05" value="0.92">
+                </label>
+              </div>
+              <div class="panel-actions" style="margin-top:10px">
+                <button class="primary-btn btn-xs" id="cfgVoiceTestBtn" type="button">▶ Testar Voz Feminina</button>
+                <button class="secondary-btn btn-xs" id="cfgVoiceStopBtn" type="button">■ Parar Fala</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="holo-panel" style="margin-top:14px">
+          <div class="panel-head-row">
+            <div>
+              <h3>Imagem do App Nexus · Valkyrie Arise</h3>
+              <p class="panel-note">Arte oficial Valkyrie Arise integrando Claude, Gemini, ChatGPT, Astra/X, Grok e DeepSeek.</p>
+            </div>
+            <span class="badge-chip tone-cyan">Nexus Artwork</span>
+          </div>
+          <div class="split-2">
+            <div>
+              <div class="check-stack" style="margin-bottom:10px">
+                <label><input type="checkbox" id="cfgValkyrieEnabled" checked> Exibir imagem Valkyrie Arise no sistema</label>
+              </div>
+              <label for="cfgValkyrieMode">Modo de Exibição
+                <select id="cfgValkyrieMode">
+                  <option value="banner">Banner Destaque na Central</option>
+                  <option value="wallpaper">Wallpaper de Fundo Translúcido</option>
+                  <option value="hidden">Apenas Visualizador nas Configurações</option>
+                </select>
+              </label>
+              <label style="margin-top:10px"><span class="voice-slider-head">Opacidade / Intensidade <b id="cfgValkyrieOpacityVal">90%</b></span>
+                <input id="cfgValkyrieOpacity" type="range" min="0.3" max="1" step="0.05" value="0.9">
+              </label>
+            </div>
+            <div>
+              <div class="valkyrie-settings-preview-wrap" style="text-align:center;">
+                <img id="cfgValkyriePreviewImg" src="/public/assets/aistudio/1796043974954_220913b8.jpg" alt="Valkyrie Arise Nexus Artwork" style="max-height:220px; width:100%; object-fit:cover; border-radius:12px; border:1px solid rgba(42,200,255,0.3); cursor:pointer;" title="Clique para ampliar">
+                <p class="panel-note" style="margin-top:6px">Claude · Gemini · ChatGPT · Astra/X · Grok · DeepSeek</p>
+              </div>
+            </div>
+          </div>
+        </section>
       </section>
 
       <!-- VIEW 16: SOBRE -->
@@ -939,6 +1041,7 @@
   <script src="/lib/orionCore.js" defer></script>
   <script src="/lib/stateObserver.js" defer></script>
   <script src="/lib/nexusTelemetry.js" defer></script>
+  <script src="/lib/voiceCore.js" defer></script>
   <script src="/vendor/topojson-client/topojson-client.min.js" defer></script>
   <script src="/modules/earthGlobe.js" defer></script>
   <script src="/modules/minePc.js" defer></script>
@@ -949,6 +1052,9 @@
   <script src="/modules/solarSystem.js" defer></script>
   <script src="/modules/mahoraga.js" defer></script>
   <script src="/modules/nexusExtras.js" defer></script>
+  <script src="/modules/arvionPanel.js" defer></script>
+  <script src="/modules/musicHub.js" defer></script>
+  <script src="/modules/flockUi.js" defer></script>
   <script src="/app.js" defer></script>
 </body>
 </html>
