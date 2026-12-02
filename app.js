@@ -1369,6 +1369,7 @@
     const VoiceCore = window.NexusVoiceCore;
     const agentId = resolveVoiceAgentId(options.agentId);
     const cfg = getAgentVoiceConfig(agentId);
+    const chunks = VoiceCore
       ? VoiceCore.prepareSpeechChunks(text, 200, 24)
       : [String(text || '').replace(/```[\s\S]*?```/g, ' Bloco de código disponível na tela. ').replace(/[*#`]/g, '').slice(0, 600)].filter((s) => s.trim());
 
