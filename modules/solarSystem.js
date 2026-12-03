@@ -21,6 +21,8 @@
   let galaxyGroup = null;
   let universeGroup = null;
   let solarGroup = null;
+  let graphicsCfg = { maxFps: 120, effectiveDpr: 1.75, effectiveParticleScale: 0.9 };
+  let lastRenderTs = 0;
 
   function esc(v) {
     return String(v ?? '').replace(/[&<>"']/g, (c) => ({
@@ -426,8 +428,12 @@
       const width = Math.max(320, stageWrap.clientWidth || 760);
       const height = Math.max(460, stageWrap.clientHeight || 560);
 
-      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      const resolvedGfx = root.NexusGraphicsCore?.resolveEffectiveGraphics(graphicsCfg, {
+        viewportWidth: window.innerWidth,
+        devicePixelRatio: window.devicePixelRatio || 1,
+      }) || graphicsCfg;
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: resolvedGfx.antialias !== false, alpha: false, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, resolvedGfx.effectiveDpr || 1.75));
       renderer.setSize(width, height, false);
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.25;
@@ -781,12 +787,27 @@
 
       running = true;
       lastFrameTs = performance.now();
+      lastRenderTs = lastFrameTs;
       let lastHudUpdate = 0;
+      const projVec = new THREE.Vector3();
 
       const tick = (now) => {
         if (!running || !renderer) return;
-        const dt = Math.min(0.1, (now - lastFrameTs) / 1000);
+        if (document.hidden) {
+          rafId = setTimeout(() => {
+            if (running) rafId = requestAnimationFrame(tick);
+          }, 250);
+          return;
+        }
+        const maxFps = Math.max(24, Math.min(277, Number(graphicsCfg.maxFps || 120)));
+        const minFrameMs = maxFps >= 277 ? 0 : (1000 / maxFps);
+        if (minFrameMs > 0 && (now - lastRenderTs) < (minFrameMs * 0.88)) {
+          rafId = requestAnimationFrame(tick);
+          return;
+        }
+        const dt = Math.min(0.1, Math.max(0.001, (now - lastRenderTs) / 1000));
         lastFrameTs = now;
+        lastRenderTs = now;
 
         if (liveRealtime) {
           simMs = Date.now();
@@ -804,7 +825,6 @@
           const positions = root.NexusTelemetry.computeAllPlanetaryPositions(simMs);
           const w = stageWrap.clientWidth || 760;
           const h = stageWrap.clientHeight || 560;
-          const projVec = new THREE.Vector3();
 
           for (const p of planets) {
             const mesh = planetMeshes[p.id];
@@ -860,8 +880,20 @@
     }
   }
 
+  function setGraphicsConfig(cfg = {}) {
+    graphicsCfg = { ...graphicsCfg, ...(cfg || {}) };
+    if (renderer) {
+      const resolvedGfx = root.NexusGraphicsCore?.resolveEffectiveGraphics(graphicsCfg, {
+        viewportWidth: window.innerWidth,
+        devicePixelRatio: window.devicePixelRatio || 1,
+      }) || graphicsCfg;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, resolvedGfx.effectiveDpr || 1.75));
+    }
+  }
+
   root.NexusSolarSystem = {
     mount: mountSolarSystem,
     stop: stopSolarSystem,
+    setGraphicsConfig,
   };
 }(typeof self !== 'undefined' ? self : this));

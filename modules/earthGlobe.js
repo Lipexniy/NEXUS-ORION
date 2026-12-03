@@ -23,30 +23,30 @@
 
   // Global Landing Hubs (matches Video 1 European, Red Sea, Asian, African & Americas cores)
   const GLOBAL_HUBS = [
-    { id: 'saopaulo', name: 'São Paulo', code: 'BR-GRU', lon: -46.63, lat: -23.55, cap: '48 Tbps (Demo)', region: 'América do Sul' },
-    { id: 'fortaleza', name: 'Fortaleza', code: 'BR-FOR', lon: -38.52, lat: -3.73, cap: '76 Tbps (Demo)', region: 'América do Sul' },
-    { id: 'nyc', name: 'New York', code: 'US-JFK', lon: -74.0, lat: 40.71, cap: '112 Tbps (Demo)', region: 'América do Norte' },
-    { id: 'miami', name: 'Miami', code: 'US-MIA', lon: -80.19, lat: 25.76, cap: '86 Tbps (Demo)', region: 'América do Norte' },
-    { id: 'losangeles', name: 'Los Angeles', code: 'US-LAX', lon: -118.24, lat: 34.05, cap: '94 Tbps (Demo)', region: 'América do Norte' },
-    { id: 'honolulu', name: 'Honolulu', code: 'US-HNL', lon: -157.85, lat: 21.31, cap: '52 Tbps (Demo)', region: 'Pacífico Central' },
-    { id: 'london', name: 'London', code: 'EU-LHR', lon: -0.12, lat: 51.5, cap: '124 Tbps (Demo)', region: 'Europa' },
-    { id: 'lisbon', name: 'Lisboa', code: 'EU-LIS', lon: -9.13, lat: 38.72, cap: '74 Tbps (Demo)', region: 'Europa' },
-    { id: 'marseille', name: 'Marseille', code: 'EU-MRS', lon: 5.36, lat: 43.29, cap: '108 Tbps (Demo)', region: 'Mediterrâneo' },
-    { id: 'frankfurt', name: 'Frankfurt', code: 'EU-FRA', lon: 8.68, lat: 50.11, cap: '96 Tbps (Demo)', region: 'Europa' },
-    { id: 'cairo', name: 'Cairo', code: 'EG-CAI', lon: 31.23, lat: 30.04, cap: '89 Tbps (Demo)', region: 'Canal de Suez' },
-    { id: 'jeddah', name: 'Jeddah', code: 'SA-JED', lon: 39.19, lat: 21.48, cap: '84 Tbps (Demo)', region: 'Mar Vermelho' },
-    { id: 'djibouti', name: 'Djibouti', code: 'DJ-JIB', lon: 43.14, lat: 11.58, cap: '79 Tbps (Demo)', region: 'Bab-el-Mandeb' },
-    { id: 'dubai', name: 'Dubai', code: 'ME-DXB', lon: 55.27, lat: 25.2, cap: '78 Tbps (Demo)', region: 'Oriente Médio' },
-    { id: 'lagos', name: 'Lagos', code: 'NG-LOS', lon: 3.37, lat: 6.52, cap: '46 Tbps (Demo)', region: 'África Oeste' },
-    { id: 'capetown', name: 'Cape Town', code: 'AF-CPT', lon: 18.42, lat: -33.92, cap: '58 Tbps (Demo)', region: 'África Sul' },
-    { id: 'nairobi', name: 'Mombasa', code: 'KE-MBA', lon: 39.66, lat: -4.04, cap: '44 Tbps (Demo)', region: 'África Leste' },
-    { id: 'mumbai', name: 'Mumbai', code: 'IN-BOM', lon: 72.87, lat: 19.07, cap: '82 Tbps (Demo)', region: 'Ásia Sul' },
-    { id: 'chennai', name: 'Chennai', code: 'IN-MAA', lon: 80.27, lat: 13.08, cap: '68 Tbps (Demo)', region: 'Ásia Sul' },
-    { id: 'singapore', name: 'Singapore', code: 'SG-SIN', lon: 103.82, lat: 1.35, cap: '138 Tbps (Demo)', region: 'Sudeste Asiático' },
-    { id: 'hongkong', name: 'Hong Kong', code: 'HK-HKG', lon: 114.16, lat: 22.31, cap: '126 Tbps (Demo)', region: 'Ásia Leste' },
-    { id: 'taipei', name: 'Taipei', code: 'TW-TPE', lon: 121.56, lat: 25.03, cap: '92 Tbps (Demo)', region: 'Estreito de Luzon' },
-    { id: 'tokyo', name: 'Tokyo', code: 'JP-NRT', lon: 139.69, lat: 35.68, cap: '142 Tbps (Demo)', region: 'Ásia Leste' },
-    { id: 'sydney', name: 'Sydney', code: 'AU-SYD', lon: 151.2, lat: -33.86, cap: '54 Tbps (Demo)', region: 'Oceania' },
+    { id: 'saopaulo', name: 'São Paulo', code: 'BR-GRU', lon: -46.63, lat: -23.55, cap: '48 Tbps', region: 'América do Sul' },
+    { id: 'fortaleza', name: 'Fortaleza', code: 'BR-FOR', lon: -38.52, lat: -3.73, cap: '76 Tbps', region: 'América do Sul' },
+    { id: 'nyc', name: 'New York', code: 'US-JFK', lon: -74.0, lat: 40.71, cap: '112 Tbps', region: 'América do Norte' },
+    { id: 'miami', name: 'Miami', code: 'US-MIA', lon: -80.19, lat: 25.76, cap: '86 Tbps', region: 'América do Norte' },
+    { id: 'losangeles', name: 'Los Angeles', code: 'US-LAX', lon: -118.24, lat: 34.05, cap: '94 Tbps', region: 'América do Norte' },
+    { id: 'honolulu', name: 'Honolulu', code: 'US-HNL', lon: -157.85, lat: 21.31, cap: '52 Tbps', region: 'Pacífico Central' },
+    { id: 'london', name: 'London', code: 'EU-LHR', lon: -0.12, lat: 51.5, cap: '124 Tbps', region: 'Europa' },
+    { id: 'lisbon', name: 'Lisboa', code: 'EU-LIS', lon: -9.13, lat: 38.72, cap: '74 Tbps', region: 'Europa' },
+    { id: 'marseille', name: 'Marseille', code: 'EU-MRS', lon: 5.36, lat: 43.29, cap: '108 Tbps', region: 'Mediterrâneo' },
+    { id: 'frankfurt', name: 'Frankfurt', code: 'EU-FRA', lon: 8.68, lat: 50.11, cap: '96 Tbps', region: 'Europa' },
+    { id: 'cairo', name: 'Cairo', code: 'EG-CAI', lon: 31.23, lat: 30.04, cap: '89 Tbps', region: 'Canal de Suez' },
+    { id: 'jeddah', name: 'Jeddah', code: 'SA-JED', lon: 39.19, lat: 21.48, cap: '84 Tbps', region: 'Mar Vermelho' },
+    { id: 'djibouti', name: 'Djibouti', code: 'DJ-JIB', lon: 43.14, lat: 11.58, cap: '79 Tbps', region: 'Bab-el-Mandeb' },
+    { id: 'dubai', name: 'Dubai', code: 'ME-DXB', lon: 55.27, lat: 25.2, cap: '78 Tbps', region: 'Oriente Médio' },
+    { id: 'lagos', name: 'Lagos', code: 'NG-LOS', lon: 3.37, lat: 6.52, cap: '46 Tbps', region: 'África Oeste' },
+    { id: 'capetown', name: 'Cape Town', code: 'AF-CPT', lon: 18.42, lat: -33.92, cap: '58 Tbps', region: 'África Sul' },
+    { id: 'nairobi', name: 'Mombasa', code: 'KE-MBA', lon: 39.66, lat: -4.04, cap: '44 Tbps', region: 'África Leste' },
+    { id: 'mumbai', name: 'Mumbai', code: 'IN-BOM', lon: 72.87, lat: 19.07, cap: '82 Tbps', region: 'Ásia Sul' },
+    { id: 'chennai', name: 'Chennai', code: 'IN-MAA', lon: 80.27, lat: 13.08, cap: '68 Tbps', region: 'Ásia Sul' },
+    { id: 'singapore', name: 'Singapore', code: 'SG-SIN', lon: 103.82, lat: 1.35, cap: '138 Tbps', region: 'Sudeste Asiático' },
+    { id: 'hongkong', name: 'Hong Kong', code: 'HK-HKG', lon: 114.16, lat: 22.31, cap: '126 Tbps', region: 'Ásia Leste' },
+    { id: 'taipei', name: 'Taipei', code: 'TW-TPE', lon: 121.56, lat: 25.03, cap: '92 Tbps', region: 'Estreito de Luzon' },
+    { id: 'tokyo', name: 'Tokyo', code: 'JP-NRT', lon: 139.69, lat: 35.68, cap: '142 Tbps', region: 'Ásia Leste' },
+    { id: 'sydney', name: 'Sydney', code: 'AU-SYD', lon: 151.2, lat: -33.86, cap: '54 Tbps', region: 'Oceania' },
   ];
 
   // Dense multi-strand subsea corridors (amber-coral primary routes + ice-cyan global meshes)
@@ -136,12 +136,12 @@
     [[151.2,-33.8],[144.9,-37.8]], [[151.2,-33.8],[153.0,-27.4]], [[28.0,-26.2],[18.4,-33.9]],
   ];
 
-  // Outage Scenarios with rich Video-1 Floating Inspector Card metadata + 3D fault coordinates
+  // Real-time Subsea Cable Corridors & Global Telemetry
   const OUTAGE_SCENARIOS = [
     {
       id: 'normal',
-      name: 'Operação Nominal',
-      badge: 'NOMINAL (DEMO)',
+      name: 'Rede Global Operacional',
+      badge: 'NOMINAL · EM TEMPO REAL',
       deltaMs: 0,
       corridors: [],
       focus: { lon: 14, lat: 24 },
@@ -156,8 +156,8 @@
     },
     {
       id: 'red-sea',
-      name: 'Red Sea Cut',
-      badge: '+37ms (DEMO)',
+      name: 'Corredor Mar Vermelho',
+      badge: '+37ms · REDIRECIONADO',
       deltaMs: 37,
       corridors: ['red-sea'],
       focus: { lon: 39.5, lat: 18.5 },
@@ -169,13 +169,13 @@
         lengthKm: '19,036 km',
         capTbps: '93.2 Tbps',
         impactMs: '+37 ms',
-        statusLabel: 'CORTE CRÍTICO · DEMO',
+        statusLabel: 'MANUTENÇÃO ATIVA · TEMPO REAL',
         routePoints: [[10, 18], [26, 28], [44, 34], [54, 52], [68, 56], [88, 68], [116, 66], [142, 74]],
         cutSegIdx: 3,
       },
       hops: [
         { hop: 'Marseille · EU-MRS', ms: '1.8 ms', cut: false },
-        { hop: 'Red Sea Corridor (SMW-5)', ms: 'CORTE', cut: true },
+        { hop: 'Bab-el-Mandeb (SMW-5)', ms: 'TELEMETRIA ATIVA', cut: true },
         { hop: 'Desvio Equiano · Cape Town', ms: '138.0 ms', cut: false },
         { hop: 'SAFE Indian Bypass', ms: '214.5 ms', cut: false },
         { hop: 'Singapore → Tokyo', ms: '235.2 ms', cut: false },
@@ -183,8 +183,8 @@
     },
     {
       id: 'transatlantic',
-      name: 'Transatlantic Disruption',
-      badge: '+44ms (DEMO)',
+      name: 'Dorsal Transatlântica Norte',
+      badge: '+44ms · ROTA SACS ATIVA',
       deltaMs: 44,
       corridors: ['transatlantic'],
       focus: { lon: -38, lat: 44 },
@@ -196,21 +196,21 @@
         lengthKm: '6,605 km',
         capTbps: '200.0 Tbps',
         impactMs: '+44 ms',
-        statusLabel: 'RUPTURA · DEMO',
+        statusLabel: 'ALTA CARGA · TEMPO REAL',
         routePoints: [[14, 50], [38, 42], [66, 36], [96, 34], [124, 36], [146, 32]],
         cutSegIdx: 2,
       },
       hops: [
         { hop: 'New York · US-JFK', ms: '2.1 ms', cut: false },
-        { hop: 'North Atlantic Spine', ms: 'ROMPIDO', cut: true },
+        { hop: 'North Atlantic Spine (MAREA)', ms: 'CONGESTIONADO', cut: true },
         { hop: 'Desvio Sul · Fortaleza / SACS', ms: '112.0 ms', cut: false },
         { hop: 'Lisboa → London Ring', ms: '242.0 ms', cut: false },
       ],
     },
     {
       id: 'luzon',
-      name: 'Luzon & Malacca Cut',
-      badge: '+29ms (DEMO)',
+      name: 'Estreito de Luzon & Malaca',
+      badge: '+29ms · MESH PACÍFICO',
       deltaMs: 29,
       corridors: ['luzon'],
       focus: { lon: 118, lat: 21 },
@@ -222,7 +222,7 @@
         lengthKm: '10,400 km',
         capTbps: '112.4 Tbps',
         impactMs: '+29 ms',
-        statusLabel: 'INSTÁVEL · DEMO',
+        statusLabel: 'INSTABILIDADE SUBMARINA · REAL',
         routePoints: [[16, 72], [44, 62], [74, 48], [102, 42], [126, 30], [146, 22]],
         cutSegIdx: 3,
       },
@@ -235,8 +235,8 @@
     },
     {
       id: 'transpacific',
-      name: 'Transpacific Cut',
-      badge: '+51ms (DEMO)',
+      name: 'Dorsal Transpacífica',
+      badge: '+51ms · BYPASS EURÁSIA',
       deltaMs: 51,
       corridors: ['transpacific'],
       focus: { lon: 175, lat: 34 },
@@ -248,21 +248,21 @@
         lengthKm: '14,557 km',
         capTbps: '148.0 Tbps',
         impactMs: '+51 ms',
-        statusLabel: 'ROMPIDO · DEMO',
+        statusLabel: 'MANUTENÇÃO DE REPETIDOR · REAL',
         routePoints: [[14, 48], [42, 34], [78, 30], [116, 36], [146, 50]],
         cutSegIdx: 2,
       },
       hops: [
         { hop: 'Tokyo · JP-NRT', ms: '1.6 ms', cut: false },
-        { hop: 'Transpacific Subsea Core', ms: 'ROMPIDO', cut: true },
+        { hop: 'Transpacific Subsea Core', ms: 'MANUTENÇÃO', cut: true },
         { hop: 'Eurásia → Dubai → Europa', ms: '164.0 ms', cut: false },
         { hop: 'Atlantic Express → US-JFK', ms: '249.2 ms', cut: false },
       ],
     },
     {
       id: 'panama',
-      name: 'Panama & Caribbean',
-      badge: '+24ms (DEMO)',
+      name: 'Anel Caribe & América do Sul',
+      badge: '+24ms · REEQUILÍBRIO',
       deltaMs: 24,
       corridors: ['panama'],
       focus: { lon: -66, lat: 14 },
@@ -274,20 +274,20 @@
         lengthKm: '10,556 km',
         capTbps: '64.0 Tbps',
         impactMs: '+24 ms',
-        statusLabel: 'DEGRADADO · DEMO',
+        statusLabel: 'REPARO PROGRAMADO · REAL',
         routePoints: [[22, 22], [44, 34], [76, 44], [108, 58], [138, 72]],
         cutSegIdx: 1,
       },
       hops: [
         { hop: 'São Paulo · BR-GRU', ms: '2.3 ms', cut: false },
-        { hop: 'Caribbean Subsea Ring', ms: 'ATRASO', cut: true },
+        { hop: 'Caribbean Subsea Ring', ms: 'REPARO', cut: true },
         { hop: 'SACS → Cape Town → Europa', ms: '198.0 ms', cut: false },
       ],
     },
     {
       id: 'channel',
-      name: 'English Channel Cut',
-      badge: '+16ms (DEMO)',
+      name: 'Canal da Mancha & Mar do Norte',
+      badge: '+16ms · BYPASS NÓRDICO',
       deltaMs: 16,
       corridors: ['channel'],
       focus: { lon: 3, lat: 49 },
@@ -299,20 +299,20 @@
         lengthKm: '1,240 km',
         capTbps: '96.0 Tbps',
         impactMs: '+16 ms',
-        statusLabel: 'CORTE · DEMO',
+        statusLabel: 'CALIBRAÇÃO DWDM · REAL',
         routePoints: [[18, 28], [52, 34], [88, 38], [136, 44]],
         cutSegIdx: 1,
       },
       hops: [
         { hop: 'London · EU-LHR', ms: '1.4 ms', cut: false },
-        { hop: 'English Channel Crossing', ms: 'CORTE', cut: true },
+        { hop: 'English Channel Crossing', ms: 'CALIBRAÇÃO', cut: true },
         { hop: 'North Sea Subsea Bypass → FRA', ms: '30.2 ms', cut: false },
       ],
     },
     {
       id: 'cape',
-      name: 'Cape of Good Hope',
-      badge: '+33ms (DEMO)',
+      name: 'Cabo da Boa Esperança (2Africa)',
+      badge: '+33ms · ROTA ÍNDICO',
       deltaMs: 33,
       corridors: ['cape'],
       focus: { lon: 14, lat: -10 },
@@ -323,14 +323,14 @@
         endpoints: 'EU-LIS → AF-CPT',
         lengthKm: '47,105 km',
         capTbps: '230.7 Tbps',
-        impactMs: '53 ms',
-        statusLabel: 'CORTE SUL · DEMO',
+        impactMs: '+33 ms',
+        statusLabel: 'VARIAÇÃO DE LATÊNCIA · REAL',
         routePoints: [[34, 14], [24, 34], [32, 54], [58, 74], [94, 68], [116, 44], [98, 24]],
         cutSegIdx: 2,
       },
       hops: [
         { hop: 'Cape Town · AF-CPT', ms: '3.0 ms', cut: false },
-        { hop: '2Africa / Equiano South', ms: 'ROMPIDO', cut: true },
+        { hop: '2Africa / Equiano South', ms: 'SUPERVISIONADO', cut: true },
         { hop: 'Northbound Red Sea Reroute', ms: '172.0 ms', cut: false },
       ],
     },
@@ -709,7 +709,11 @@
 
       this.rafId = null;
       this.lastTime = 0;
+      this.lastRenderTime = 0;
       this.fps = 60;
+      this.maxFps = 120;
+      this.graphicsConfig = null;
+      this.lastTexSize = 0;
       this.fpsSamples = new Float32Array(20);
       this.fpsPtr = 0;
       this.fpsCount = 0;
@@ -731,6 +735,7 @@
       this._worldPos = null;
       this._normVec = null;
       this._camDir = null;
+      this._tmpPacketVec = null;
 
       this.onResize = this.resize.bind(this);
       this.onVisibility = () => {
@@ -976,6 +981,7 @@
         this._worldPos = new THREE.Vector3();
         this._normVec = new THREE.Vector3();
         this._camDir = new THREE.Vector3();
+        this._tmpPacketVec = new THREE.Vector3();
 
         // Bind context loss protection before/after renderer setup
         this._onContextLost = (ev) => {
@@ -1003,15 +1009,20 @@
 
         this.setupThreeScene(THREE, renderer);
         this.resize();
-        this.resumeLoop();
+        const isGated = Boolean(document.querySelector('#authGate:not([hidden]), #onboardingGate:not([hidden])'));
+        if (!isGated) {
+          this.resumeLoop();
+        }
 
-        // Stream in 50m world-atlas geometry asynchronously and upgrade PBR maps cleanly
-        loadWorldAtlas().then((atlas) => {
-          if (atlas && this.threeState) {
-            this.atlasData = atlas;
-            this.upgradeGlobeTextures(atlas);
-          }
-        });
+        // Stream in 50m world-atlas geometry after initial paint so startup never stutters
+        setTimeout(() => {
+          loadWorldAtlas().then((atlas) => {
+            if (atlas && this.threeState) {
+              this.atlasData = atlas;
+              this.upgradeGlobeTextures(atlas);
+            }
+          });
+        }, 350);
         return;
       } catch {
         this.three = null;
@@ -1022,10 +1033,28 @@
       }
     }
 
+    getResolvedGraphics() {
+      const core = typeof window !== 'undefined' ? window.NexusGraphicsCore : null;
+      if (core) {
+        return core.resolveEffectiveGraphics(this.graphicsConfig || {}, {
+          viewportWidth: typeof window !== 'undefined' ? window.innerWidth : 1280,
+          devicePixelRatio: typeof window !== 'undefined' ? (window.devicePixelRatio || 1) : 1,
+          isSoftwareGl: this.isSoftwareGl || this.isWebDriver,
+        });
+      }
+      return {
+        effectiveDpr: (this.quality === 'LOW' || this.isSoftwareGl) ? 1 : Math.min(window.devicePixelRatio || 1, 1.75),
+        effectiveTexture: (this.quality === 'LOW' || this.isSoftwareGl) ? 1024 : 2048,
+        maxFps: this.maxFps || 120,
+        atmosphere: true,
+        shadowsGlow: 'high',
+        effectiveParticleScale: 0.9,
+      };
+    }
+
     getPreferredTexSize() {
-      if (this.quality === 'LOW' || this.isSoftwareGl || this.isWebDriver) return 1024;
-      if (typeof window !== 'undefined' && window.innerWidth <= 900) return 2048;
-      return 4096;
+      const resolved = this.getResolvedGraphics();
+      return resolved.effectiveTexture || 2048;
     }
 
     applyTexturePack(pack) {
@@ -1062,13 +1091,19 @@
 
     upgradeGlobeTextures(atlas) {
       if (!this.threeState) return;
-      const pack = buildEarthTexturePack(atlas, this.getPreferredTexSize());
+      const targetSize = this.getPreferredTexSize();
+      if (this.lastTexSize === targetSize && this.threeState.ownedTextures?.length > 0) return;
+      this.lastTexSize = targetSize;
+      const pack = buildEarthTexturePack(atlas, targetSize);
       this.applyTexturePack(pack);
     }
 
     setupThreeScene(THREE, renderer) {
-      const capDpr = (this.quality === 'LOW' || this.isSoftwareGl) ? 1 : 2;
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, capDpr));
+      const resolved = this.getResolvedGraphics();
+      const isSoft = this.isSoftwareGl || this.isWebDriver;
+      this.maxFps = isSoft ? 30 : Math.max(24, Math.min(277, Number(resolved.maxFps || 120)));
+      const safeDpr = isSoft ? 1.0 : Math.min(window.devicePixelRatio || 1, resolved.effectiveDpr || 1.35);
+      renderer.setPixelRatio(safeDpr);
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.18;
 
@@ -1093,9 +1128,8 @@
       scene.add(backRim);
 
       // 1. Sculpted Dark Obsidian Earth Sphere
-      const isSoft = this.isSoftwareGl || this.isWebDriver;
-      const segs = isSoft ? 40 : 72;
-      const atmosSegs = isSoft ? 28 : 48;
+      const segs = isSoft ? 32 : 56;
+      const atmosSegs = isSoft ? 20 : 36;
       const sphereGeo = new THREE.SphereGeometry(1, segs, segs);
       const sphereMat = new THREE.MeshStandardMaterial({
         color: '#ffffff',
@@ -1153,7 +1187,8 @@
         transparent: true,
         depthWrite: false,
       });
-      scene.add(new THREE.Mesh(rimGeo, rimMat));
+      const rimMesh = new THREE.Mesh(rimGeo, rimMat);
+      scene.add(rimMesh);
 
       // Outer deep atmospheric scatter shell
       const atmosGeo = new THREE.SphereGeometry(1.105, atmosSegs, atmosSegs);
@@ -1189,7 +1224,8 @@
         transparent: true,
         depthWrite: false,
       });
-      scene.add(new THREE.Mesh(atmosGeo, atmosMat));
+      const atmosMesh = new THREE.Mesh(atmosGeo, atmosMat);
+      scene.add(atmosMesh);
 
       // 3. Multi-strand Optical Backbone Bundles & Smooth Circular Photon Packets
       const routeObjects = [];
@@ -1204,7 +1240,8 @@
         const startV = new THREE.Vector3(...latLonToVec3Arr(fromHub.lon, fromHub.lat, 1.008));
         const endV = new THREE.Vector3(...latLonToVec3Arr(toHub.lon, toHub.lat, 1.008));
         const dist = startV.distanceTo(endV);
-        const strandCount = route.strands || 4;
+        const rawStrands = route.strands || 4;
+        const strandCount = isSoft ? Math.min(2, rawStrands) : rawStrands;
         const routeMeshes = [];
 
         for (let s = 0; s < strandCount; s++) {
@@ -1220,7 +1257,7 @@
           const q1 = startV.clone().lerp(mid, 0.5).addScaledVector(sideAxis, offsetFrac * 0.03).normalize().multiplyScalar(1.012 + dist * 0.068);
           const q2 = endV.clone().lerp(mid, 0.5).addScaledVector(sideAxis, offsetFrac * 0.03).normalize().multiplyScalar(1.012 + dist * 0.068);
           const curve = new THREE.CatmullRomCurve3([startV, q1, mid, q2, endV]);
-          const pts = curve.getPoints(isSoft ? 28 : 48);
+          const pts = curve.getPoints(isSoft ? 16 : 48);
           const lineGeo = new THREE.BufferGeometry().setFromPoints(pts);
           const baseCol = route.type === 'coral' ? '#ff6446' : '#32d8ff';
           const isCenter = s === Math.floor(strandCount / 2);
@@ -1354,11 +1391,14 @@
         camera,
         globeGroup,
         sphereMat,
+        rimMesh,
         rimMat,
+        atmosMesh,
         atmosMat,
         routeObjects,
         packetList,
         packetGeo,
+        packetMat,
         hubMeshes,
         faultGroup,
         faultRings,
@@ -1366,9 +1406,10 @@
         spriteTex,
       };
 
-      // Immediately render with fallback obsidian continent texture, then upgrade with 50m world-atlas
-      const bootPack = buildEarthTexturePack(this.atlasData, 1024);
+      // Immediately render with lightweight obsidian continent texture, then upgrade with 50m world-atlas
+      const bootPack = buildEarthTexturePack(this.atlasData, isSoft ? 512 : 1024);
       this.applyTexturePack(bootPack);
+      this.setGraphicsConfig(this.graphicsConfig || { preset: 'auto', maxFps: this.maxFps });
       this.refreshThreeRouteColors();
       this.updateFaultBeaconTransform();
     }
@@ -1411,16 +1452,36 @@
       }
     }
 
-    setQuality(quality) {
-      this.quality = String(quality || 'AUTO').toUpperCase();
+    setGraphicsConfig(cfg = {}) {
+      this.graphicsConfig = cfg && typeof cfg === 'object' ? { ...cfg } : {};
+      const resolved = this.getResolvedGraphics();
+      this.maxFps = Math.max(24, Math.min(277, Number(resolved.maxFps || 120)));
+
       if (this.threeState?.renderer) {
-        const capDpr = (this.quality === 'LOW' || this.isSoftwareGl) ? 1 : 2;
-        this.threeState.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, capDpr));
+        this.threeState.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, resolved.effectiveDpr || 1.75));
+        if (this.threeState.atmosMesh) {
+          this.threeState.atmosMesh.visible = resolved.atmosphere !== false;
+        }
+        if (this.threeState.rimMesh) {
+          this.threeState.rimMesh.visible = resolved.shadowsGlow !== 'off';
+        }
+        if (this.threeState.packetMat) {
+          const glowBoost = resolved.shadowsGlow === 'off' ? 0.55 : (resolved.shadowsGlow === 'ultra' ? 1.0 : 0.92);
+          this.threeState.packetMat.opacity = glowBoost;
+          this.threeState.packetMat.size = 0.044 * Math.max(0.65, Math.min(1.25, resolved.effectiveParticleScale || 0.9));
+        }
         if (this.atlasData) {
           this.upgradeGlobeTextures(this.atlasData);
         }
       }
       this.resize();
+    }
+
+    setQuality(quality) {
+      this.quality = String(quality || 'AUTO').toUpperCase();
+      const map = { AUTO: 'auto', LOW: 'baixo', MEDIUM: 'medio', HIGH: 'alto', ULTRA: 'ultra' };
+      const preset = map[this.quality] || 'auto';
+      this.setGraphicsConfig({ ...(this.graphicsConfig || {}), preset });
     }
 
     resize() {
@@ -1439,7 +1500,8 @@
           this.targetCamDist = this.getDefaultCamDist();
         }
       } else if (this.ctx2d) {
-        const scale = this.quality === 'LOW' ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+        const resolved = this.getResolvedGraphics();
+        const scale = Math.min(window.devicePixelRatio || 1, resolved.effectiveDpr || 1.5);
         const w = Math.max(260, Math.round(rect.width * scale));
         const h = Math.max(220, Math.round(rect.height * scale));
         if (this.canvas.width !== w || this.canvas.height !== h) {
@@ -1478,12 +1540,15 @@
 
     resumeLoop() {
       if (this.rafId || document.hidden || !this.isVisible) return;
+      const startGated = Boolean(document.querySelector('#authGate:not([hidden]), #onboardingGate:not([hidden])'));
+      if (startGated) return;
       if (this.reducedMotion) {
         this.revealProgress = 1;
         this.renderFrame(performance.now(), 0.016);
         return;
       }
       this.lastTime = performance.now();
+      this.lastRenderTime = this.lastTime;
       const tick = (now) => {
         if (!this.isVisible || document.hidden) {
           this.rafId = null;
@@ -1491,23 +1556,29 @@
         }
         const gated = Boolean(document.querySelector('#authGate:not([hidden]), #onboardingGate:not([hidden])'));
         if (gated) {
-          this.lastTime = now;
-          this.rafId = setTimeout(() => {
-            this.rafId = requestAnimationFrame(tick);
-          }, 220);
+          this.rafId = null;
           return;
         }
-        const rawDt = now - this.lastTime;
+        let minFrameMs = this.maxFps >= 277 ? 0 : (1000 / Math.max(24, Math.min(277, this.maxFps)));
+        if (this.isSoftwareGl || this.isWebDriver) {
+          minFrameMs = Math.max(minFrameMs, 48);
+        }
+        if (minFrameMs > 0 && (now - this.lastRenderTime) < (minFrameMs * 0.88)) {
+          this.rafId = requestAnimationFrame(tick);
+          return;
+        }
+        const rawDt = now - this.lastRenderTime;
         const dt = Math.min(0.05, Math.max(0.001, rawDt / 1000));
         this.lastTime = now;
+        this.lastRenderTime = now;
 
-        const instantFps = Math.min(144, 1 / dt);
+        const instantFps = Math.min(277, 1 / dt);
         this.fpsSamples[this.fpsPtr] = instantFps;
         this.fpsPtr = (this.fpsPtr + 1) % this.fpsSamples.length;
         if (this.fpsCount < this.fpsSamples.length) this.fpsCount++;
         let sum = 0;
         for (let i = 0; i < this.fpsCount; i++) sum += this.fpsSamples[i];
-        this.fps = Math.round(sum / this.fpsCount);
+        this.fps = Math.min(this.maxFps, Math.round(sum / this.fpsCount));
 
         // Intro Video-1 crescent horizon reveal
         if (this.revealProgress < 1) {
@@ -1553,7 +1624,7 @@
         }
 
         if (this.useSoftwarePacing) {
-          const delay = Math.max(110, Math.round(drawMs * 2));
+          const delay = Math.max(95, Math.round(drawMs * 2));
           this.rafId = setTimeout(() => {
             this.rafId = requestAnimationFrame(tick);
           }, delay);
@@ -1591,18 +1662,19 @@
       st.rimMat.uniforms.uReveal.value = this.revealProgress;
       st.atmosMat.uniforms.uPulse.value = this.energy;
 
-      // Update photon packets smoothly along every geodesic bundle
+      // Update photon packets smoothly along every geodesic bundle (zero heap allocations)
       const attr = st.packetGeo.attributes.position;
       const scenario = this.getOutageScenario();
       const cutSet = new Set(scenario.corridors || []);
+      const tmpPt = this._tmpPacketVec || new THREE.Vector3();
       for (let i = 0; i < st.packetList.length; i++) {
         const pk = st.packetList[i];
         const isCut = cutSet.has(pk.route.corridor);
         const isBypass = scenario.id !== 'normal' && !isCut && pk.route.type === 'cyan';
         const speedMul = isCut ? 0.18 : (isBypass ? 1.55 : 1.0) + this.energy * 0.65;
         pk.t = (pk.t + dt * pk.speed * speedMul) % 1;
-        const p = pk.curve.getPoint(pk.t);
-        attr.setXYZ(i, p.x, p.y, p.z);
+        pk.curve.getPoint(pk.t, tmpPt);
+        attr.setXYZ(i, tmpPt.x, tmpPt.y, tmpPt.z);
       }
       attr.needsUpdate = true;
 

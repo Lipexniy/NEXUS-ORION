@@ -111,13 +111,16 @@
     const posY = typeof av === 'object' && av !== null ? (av.posY ?? 50) : 50;
     const scale = typeof av === 'object' && av !== null ? (av.scale ?? 100) : 100;
     const isVideo = /^data:video\//.test(avUrl);
+    const decoId = user?.flockCosmetics?.equipped?.avatarDecoration || '';
+    const decoClass = decoId ? ` has-flock-deco flock-deco-${esc(decoId)}` : '';
 
     const mediaEl = isVideo
       ? `<video src="${esc(avUrl)}" autoplay muted loop playsinline style="object-position:${posX}% ${posY}%;transform:scale(${scale / 100})"></video>`
       : (avUrl ? `<img src="${esc(avUrl)}" alt="${esc(user.displayName || 'Avatar')}" style="object-position:${posX}% ${posY}%;transform:scale(${scale / 100})">` : `<span>${initials}</span>`);
 
     return `
-      <span class="nx-avatar" style="width:${size}px;height:${size}px">
+      <span class="nx-avatar${decoClass}" style="width:${size}px;height:${size}px">
+        ${decoId ? '<i class="flock-avatar-ring" aria-hidden="true"></i>' : ''}
         <span class="nx-avatar-inner">
           ${mediaEl}
         </span>
@@ -126,7 +129,7 @@
     `;
   }
 
-  async function processAvatarOrBannerFile(file, maxSide = 900) {
+  async function processAvatarOrBannerFile(file, maxSide = 900, options = {}) {
     const validTypes = ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'video/mp4', 'video/webm', 'video/quicktime'];
     if (!validTypes.includes(file.type)) {
       throw new Error('Use imagens (PNG, JPG, WebP, GIF) ou vídeos (MP4, WebM de até 7s).');
@@ -183,8 +186,20 @@
     const c = document.createElement('canvas');
     c.width = Math.max(1, Math.round(img.width * scale));
     c.height = Math.max(1, Math.round(img.height * scale));
-    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-    return c.toDataURL('image/jpeg', 0.86);
+    const ctx = c.getContext('2d');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, 0, 0, c.width, c.height);
+
+    const fmt = ['image/webp', 'image/jpeg', 'image/png'].includes(options.format)
+      ? options.format
+      : 'image/webp';
+    const qualityNum = Math.max(0.4, Math.min(1.0, Number(options.quality ?? 0.88)));
+    let encoded = fmt === 'image/png' ? c.toDataURL('image/png') : c.toDataURL(fmt, qualityNum);
+    if (encoded.length > 2_600_000) {
+      encoded = c.toDataURL('image/webp', Math.min(0.84, qualityNum));
+    }
+    return encoded;
   }
 
   function openMediaCropModal({ url, isVideo, isGif, mode, currentCrop, onConfirm, onCancel }) {
@@ -192,6 +207,10 @@
     let curX = Math.max(0, Math.min(100, Math.round(Number(currentCrop?.posX ?? 50))));
     let curY = Math.max(0, Math.min(100, Math.round(Number(currentCrop?.posY ?? 50))));
     let curScale = Math.max(50, Math.min(350, Math.round(Number(currentCrop?.scale ?? 100))));
+
+    let curRotation = 0;
+    let curFormat = 'image/webp';
+    let curQuality = 90;
 
     const modalEl = document.createElement('div');
     modalEl.className = 'crop-modal-overlay';
@@ -202,10 +221,10 @@
           <div class="crop-modal-title-row">
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
               <span class="crop-badge">${mode === 'avatar' ? '✂ RECORTE CIRCULAR' : '✂ RECORTE PANORÂMICO'}</span>
-              <span class="crop-fps-tag" style="background:rgba(52,211,153,0.15);color:#34d399;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700">⚡ 167 FPS Ultra-Smooth</span>
+              <span class="crop-fps-tag" style="background:rgba(52,211,153,0.15);color:#34d399;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700">⚡ Até 277 FPS Fluido</span>
             </div>
             <h3 style="margin:4px 0 2px">${mode === 'avatar' ? 'Ajustar Foto de Perfil' : 'Ajustar Capa do Perfil'}</h3>
-            <p class="crop-sub">${mode === 'avatar' ? 'Recorte redondo (estilo TikTok / Discord). Dê zoom e posicione arrastando com precisão de 167 FPS.' : 'Enquadramento panorâmico com suporte a 7K e 167 FPS.'}</p>
+            <p class="crop-sub">${mode === 'avatar' ? 'Ajuste zoom, rotação, formato e qualidade antes de salvar na sua conta.' : 'Enquadramento panorâmico com escolha de formato (WebP/JPEG/PNG) e qualidade.'}</p>
           </div>
           <button class="crop-close-btn" id="cropCloseBtn" type="button" aria-label="Fechar">✕</button>
         </div>
@@ -216,7 +235,7 @@
               ? `<video id="cropMediaEl" src="${esc(url)}" autoplay muted loop playsinline></video>`
               : `<img id="cropMediaEl" src="${esc(url)}" alt="Prévia de recorte">`}
           </div>
-          <div class="crop-drag-hint"><span>⇄ Arraste com o dedo ou mouse para posicionar (167 FPS Ativo)</span></div>
+          <div class="crop-drag-hint"><span>⇄ Arraste com o dedo ou mouse para posicionar</span></div>
         </div>
 
         <div class="crop-controls-panel">
@@ -238,16 +257,34 @@
             </label>
           </div>
 
+          ${!isVideo && !isGif ? `
+          <div class="crop-xy-grid">
+            <label>Rotação (<b id="cropRotVal">0°</b>)
+              <input id="cropRotSlider" type="range" min="-180" max="180" value="0">
+            </label>
+            <label>Formato de Saída
+              <select id="cropFormatSelect">
+                <option value="image/webp" selected>WebP (Ultra Leve + Alta Nitidez)</option>
+                <option value="image/jpeg">JPEG (Compatível Clássico)</option>
+                <option value="image/png">PNG (Sem Perdas)</option>
+              </select>
+            </label>
+          </div>
+          <label>Qualidade da Imagem (<b id="cropQualVal">90%</b>)
+            <input id="cropQualSlider" type="range" min="40" max="100" value="90">
+          </label>
+          ` : ''}
+
           <div class="crop-quick-actions" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-            <button class="secondary-btn btn-xs" id="cropCenterBtn" type="button">◎ Centralizar (50% / 100%)</button>
-            <button class="primary-btn btn-xs" id="cropUpscale7kBtn" type="button" style="background:linear-gradient(135deg,#0ea5e9,#7c3aed);color:#fff">✨ Ativar 7K AI Upscale</button>
-            <span class="crop-fmt-tag">${isVideo ? '🎬 Vídeo (máx 7s)' : (isGif ? '✨ GIF Animado' : '🖼️ Imagem 7K')}</span>
+            <button class="secondary-btn btn-xs" id="cropCenterBtn" type="button">◎ Centralizar</button>
+            <button class="primary-btn btn-xs" id="cropUpscale7kBtn" type="button" style="background:linear-gradient(135deg,#0ea5e9,#7c3aed);color:#fff">✨ Ativar HD AI Upscale</button>
+            <span class="crop-fmt-tag">${isVideo ? '🎬 Vídeo (máx 7s)' : (isGif ? '✨ GIF Animado' : '🖼️ Alta Definição')}</span>
           </div>
         </div>
 
         <div class="crop-modal-footer">
           <button class="secondary-btn" id="cropCancelBtn" type="button">Cancelar</button>
-          <button class="primary-btn" id="cropConfirmBtn" type="button">✔ Confirmar e Aplicar</button>
+          <button class="primary-btn" id="cropConfirmBtn" type="button">✔ Confirmar e Salvar</button>
         </div>
       </div>
     `;
@@ -260,12 +297,17 @@
     const ySlider = modalEl.querySelector('#cropYSlider');
     const xVal = modalEl.querySelector('#cropXVal');
     const yVal = modalEl.querySelector('#cropYVal');
+    const rotSlider = modalEl.querySelector('#cropRotSlider');
+    const rotVal = modalEl.querySelector('#cropRotVal');
+    const fmtSelect = modalEl.querySelector('#cropFormatSelect');
+    const qualSlider = modalEl.querySelector('#cropQualSlider');
+    const qualVal = modalEl.querySelector('#cropQualVal');
     const viewport = modalEl.querySelector('#cropViewport');
 
     const updatePreview = () => {
       if (mediaEl) {
         mediaEl.style.objectPosition = `${curX}% ${curY}%`;
-        mediaEl.style.transform = `scale(${curScale / 100})`;
+        mediaEl.style.transform = `scale(${curScale / 100}) rotate(${curRotation}deg)`;
       }
       zoomSlider.value = curScale;
       zoomVal.textContent = `${curScale}%`;
@@ -273,6 +315,8 @@
       xVal.textContent = `${curX}%`;
       ySlider.value = curY;
       yVal.textContent = `${curY}%`;
+      if (rotVal) rotVal.textContent = `${curRotation}°`;
+      if (qualVal) qualVal.textContent = `${curQuality}%`;
     };
     updatePreview();
 
@@ -296,38 +340,85 @@
       curY = Number(ySlider.value);
       updatePreview();
     };
+    if (rotSlider) {
+      rotSlider.oninput = () => {
+        curRotation = Number(rotSlider.value);
+        updatePreview();
+      };
+    }
+    if (fmtSelect) {
+      fmtSelect.onchange = () => {
+        curFormat = fmtSelect.value;
+      };
+    }
+    if (qualSlider) {
+      qualSlider.oninput = () => {
+        curQuality = Number(qualSlider.value);
+        updatePreview();
+      };
+    }
     modalEl.querySelector('#cropCenterBtn').onclick = () => {
       curX = 50;
       curY = 50;
       curScale = 100;
+      curRotation = 0;
+      if (rotSlider) rotSlider.value = 0;
       updatePreview();
+    };
+
+    const reencodeCurrentImage = async (targetMax = 1600) => {
+      if (isVideo || isGif) return url;
+      const im = new Image();
+      await new Promise((res, rej) => { im.onload = res; im.onerror = rej; im.src = url; });
+      const scale = Math.min(1, targetMax / Math.max(im.width, im.height));
+      const w = Math.max(1, Math.round(im.width * scale));
+      const h = Math.max(1, Math.round(im.height * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      if (curRotation !== 0) {
+        ctx.translate(w / 2, h / 2);
+        ctx.rotate((curRotation * Math.PI) / 180);
+        ctx.drawImage(im, -w / 2, -h / 2, w, h);
+      } else {
+        ctx.drawImage(im, 0, 0, w, h);
+      }
+      const q = curQuality / 100;
+      let out = curFormat === 'image/png' ? canvas.toDataURL('image/png') : canvas.toDataURL(curFormat, q);
+      if (out.length > 2_500_000) {
+        out = canvas.toDataURL('image/webp', Math.min(0.86, q));
+      }
+      return out;
     };
 
     const upscale7kBtn = modalEl.querySelector('#cropUpscale7kBtn');
     if (upscale7kBtn) {
       upscale7kBtn.onclick = async () => {
         upscale7kBtn.disabled = true;
-        upscale7kBtn.textContent = '✨ Processando 7K AI Upscale…';
+        upscale7kBtn.textContent = '✨ Processando Nitidez HD…';
         try {
-          if (!isVideo) {
+          if (!isVideo && !isGif) {
             const im = new Image();
             await new Promise((res, rej) => { im.onload = res; im.onerror = rej; im.src = url; });
             const canvas = document.createElement('canvas');
-            const targetW = Math.min(7680, Math.max(im.width * 2, 3840));
-            const targetH = Math.min(4320, Math.max(im.height * 2, 2160));
+            const targetW = Math.min(2560, Math.max(im.width * 2, 1600));
+            const targetH = Math.min(1600, Math.max(im.height * 2, Math.round((im.height / Math.max(1, im.width)) * targetW)));
             canvas.width = targetW;
             canvas.height = targetH;
             const ctx = canvas.getContext('2d');
             ctx.imageSmoothingEnabled = true;
             ctx.imageSmoothingQuality = 'high';
             ctx.drawImage(im, 0, 0, targetW, targetH);
-            url = canvas.toDataURL('image/jpeg', 0.96);
+            url = canvas.toDataURL('image/webp', 0.92);
             if (mediaEl) mediaEl.src = url;
           }
-          upscale7kBtn.textContent = '✔ 7K AI Ultra Ativado (Até 7K Real)';
-        } catch (err) {
+          upscale7kBtn.textContent = '✔ Nitidez HD AI Aplicada';
+        } catch {
           upscale7kBtn.disabled = false;
-          upscale7kBtn.textContent = '✨ Erro 7K AI';
+          upscale7kBtn.textContent = '✨ Erro ao processar';
         }
       };
     }
@@ -377,9 +468,18 @@
     modalEl.querySelector('#cropCloseBtn').onclick = () => { cleanup(); if (onCancel) onCancel(); };
     modalEl.querySelector('#cropCancelBtn').onclick = () => { cleanup(); if (onCancel) onCancel(); };
 
-    modalEl.querySelector('#cropConfirmBtn').onclick = () => {
+    modalEl.querySelector('#cropConfirmBtn').onclick = async () => {
+      const btn = modalEl.querySelector('#cropConfirmBtn');
+      if (btn) btn.disabled = true;
+      let finalUrl = url;
+      try {
+        if (!isVideo && !isGif && (curRotation !== 0 || curFormat !== 'image/webp' || curQuality !== 90)) {
+          finalUrl = await reencodeCurrentImage(mode === 'avatar' ? 960 : 1600);
+          curRotation = 0;
+        }
+      } catch {}
       cleanup();
-      if (onConfirm) onConfirm({ url, posX: curX, posY: curY, scale: curScale });
+      if (onConfirm) onConfirm({ url: finalUrl, posX: curX, posY: curY, scale: curScale });
     };
   }
 
@@ -2085,6 +2185,7 @@
 
   root.NexusAccountsUi = {
     REGIONS,
+    processAvatarOrBannerFile,
     renderEmblemPreviewSvg,
     renderVerifiedSealSvg,
     renderUserBadgesHtml,

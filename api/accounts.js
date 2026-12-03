@@ -112,6 +112,21 @@ function applyProfilePatchToUser(user, patch = {}, store) {
     };
   }
 
+  if (patch.preferences !== undefined && typeof patch.preferences === 'object' && patch.preferences !== null) {
+    if (patch.preferences.creatorPhoto !== undefined && patch.preferences.creatorPhoto !== '' && patch.preferences.creatorPhoto !== null) {
+      const pUrl = patch.preferences.creatorPhoto;
+      if (typeof pUrl !== 'string' || (!pUrl.startsWith('/public/') && !Accounts.isSafeImageDataUrl(pUrl))) {
+        errors.push('Imagem/vídeo de entrada inválido ou acima do limite.');
+      }
+    }
+    if (patch.preferences.valkyrieConfig?.customUrl && !String(patch.preferences.valkyrieConfig.customUrl).startsWith('/public/') && !Accounts.isSafeImageDataUrl(patch.preferences.valkyrieConfig.customUrl)) {
+      errors.push('Imagem personalizada inválida ou acima do limite.');
+    }
+    if (errors.length === 0) {
+      user.preferences = Accounts.sanitizePreferences(patch.preferences, user.preferences);
+    }
+  }
+
   return errors;
 }
 
@@ -274,6 +289,21 @@ module.exports = async function handler(req, res) {
     }
     if (user.avatar && user.banner?.url) {
       Accounts.creditVeyra(user, 75, 'Avatar e banner personalizados', `profile-media:${user.id}`);
+    }
+    user.updatedAt = Date.now();
+    store.users[idx] = Accounts.enforceRoleIntegrity(user);
+    Accounts.writeStore(store);
+    return sendJson(res, 200, {
+      ok: true,
+      user: Accounts.toPrivateProfile(store.users[idx]),
+    });
+  }
+
+  if (postAction === 'update_preferences') {
+    const incomingPrefs = body.preferences && typeof body.preferences === 'object' ? body.preferences : body;
+    const errors = applyProfilePatchToUser(user, { preferences: incomingPrefs }, store);
+    if (errors.length > 0) {
+      return sendJson(res, 400, { error: errors[0] });
     }
     user.updatedAt = Date.now();
     store.users[idx] = Accounts.enforceRoleIntegrity(user);

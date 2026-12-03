@@ -210,29 +210,100 @@ async function handler(req, res) {
     }
   }
 
+  if (req.method === 'GET' && action === 'shop_catalog') {
+    const category = url.searchParams.get('category') || 'all';
+    const collection = url.searchParams.get('collection') || 'all';
+    const q = url.searchParams.get('q') || '';
+    const flockStore = FlockCore.readFlockStore();
+    const catalogData = FlockCore.getShopCatalog({ category, collection, q, flockStore });
+    const completed = currentUser ? (flockStore.completedMissions?.[currentUser.id] || {}) : {};
+    return sendJson(res, 200, {
+      ok: true,
+      authenticated: Boolean(currentUser),
+      guest: !currentUser,
+      ...catalogData,
+      completedMissions: completed,
+      currency: {
+        name: Accounts.CURRENCY_NAME,
+        code: Accounts.CURRENCY_CODE,
+        symbol: Accounts.CURRENCY_SYMBOL,
+      },
+      cosmetics: Accounts.sanitizeFlockCosmetics(currentUser?.flockCosmetics),
+    });
+  }
+
   if (req.method === 'GET' && action === 'overview') {
-    if (!currentUser) return sendJson(res, 401, { error: 'Autenticação necessária.' });
     const flockStore = FlockCore.readFlockStore();
     const accountsStore = Accounts.readStore();
     const musicStore = MusicCore.readMusicStore();
     const filter = url.searchParams.get('filter') || 'all';
     const q = url.searchParams.get('q') || '';
+    const catalogData = FlockCore.getShopCatalog({ flockStore });
+    const currency = {
+      name: Accounts.CURRENCY_NAME,
+      code: Accounts.CURRENCY_CODE,
+      symbol: Accounts.CURRENCY_SYMBOL,
+    };
+
+    if (!currentUser) {
+      return sendJson(res, 200, {
+        ok: true,
+        authenticated: false,
+        guest: true,
+        flockProfile: {
+          user: null,
+          cosmetics: Accounts.sanitizeFlockCosmetics(null),
+          currency,
+          followersCount: 0,
+          followingCount: 0,
+          connections: {
+            soundcloud: { connected: false },
+            tiktok: { connected: false },
+          },
+        },
+        tiktok: {
+          oauthConfigured: ttCfg.configured,
+          redirectUri: ttCfg.redirectUri,
+          connected: false,
+          profile: null,
+        },
+        catalog: catalogData.items,
+        missions: catalogData.missions,
+        completedMissions: {},
+        categories: catalogData.categories,
+        collections: catalogData.collections,
+        featureMatrix: FlockCore.FLOCK_FEATURE_MATRIX,
+        communities: (flockStore.communities || []).map((c) => ({
+          ...c,
+          memberCount: Array.isArray(c.members) ? c.members.length : 0,
+          joined: false,
+        })),
+        purchases: [],
+        feed: FlockCore.getFeed(flockStore, accountsStore, null, { filter, q }),
+        sharedActivity: MusicCore.getSharedMusicalActivity(musicStore, accountsStore),
+        reports: [],
+        blockedIds: [],
+        isCreator: false,
+      });
+    }
+
     const isCreator = Accounts.isVerifiedCreatorUser(currentUser);
     const ttConn = flockStore.connections[currentUser.id]?.tiktok || null;
     const scConn = musicStore.connections[currentUser.id]?.soundcloud || null;
 
     const followersCount = flockStore.follows.filter((f) => f.targetId === currentUser.id).length;
     const followingCount = flockStore.follows.filter((f) => f.followerId === currentUser.id).length;
+    const privateUser = Accounts.toPrivateProfile(currentUser);
+    const completedMissions = flockStore.completedMissions?.[currentUser.id] || {};
 
     return sendJson(res, 200, {
       ok: true,
-      vyntara: {
-        user: Accounts.toPrivateProfile(currentUser),
-        currency: {
-          name: Accounts.CURRENCY_NAME,
-          code: Accounts.CURRENCY_CODE,
-          symbol: Accounts.CURRENCY_SYMBOL,
-        },
+      authenticated: true,
+      guest: false,
+      flockProfile: {
+        user: privateUser,
+        cosmetics: privateUser.flockCosmetics,
+        currency,
         followersCount,
         followingCount,
         connections: {
@@ -246,10 +317,23 @@ async function handler(req, res) {
         connected: Boolean(ttConn),
         profile: ttConn ? { displayName: ttConn.displayName, connectedAt: ttConn.connectedAt } : null,
       },
+      catalog: catalogData.items,
+      missions: catalogData.missions,
+      completedMissions,
+      categories: catalogData.categories,
+      collections: catalogData.collections,
+      featureMatrix: FlockCore.FLOCK_FEATURE_MATRIX,
+      communities: (flockStore.communities || []).map((c) => ({
+        ...c,
+        memberCount: Array.isArray(c.members) ? c.members.length : 0,
+        joined: Array.isArray(c.members) ? c.members.includes(currentUser.id) : false,
+      })),
+      purchases: (flockStore.purchases || []).filter((p) => p.userId === currentUser.id).slice(0, 30),
       feed: FlockCore.getFeed(flockStore, accountsStore, currentUser, { filter, q }),
       sharedActivity: MusicCore.getSharedMusicalActivity(musicStore, accountsStore),
       reports: isCreator ? flockStore.reports.slice(0, 40) : [],
       blockedIds: flockStore.blocks.filter((b) => b.userId === currentUser.id).map((b) => b.blockedId),
+      isCreator,
     });
   }
 
@@ -272,6 +356,85 @@ async function handler(req, res) {
   const flockStore = FlockCore.readFlockStore();
 
   try {
+    if (postAction === 'buy_cosmetic') {
+      const accountsStore = Accounts.readStore();
+      const idx = accountsStore.users.findIndex((u) => u.id === currentUser.id);
+      if (idx < 0) return sendJson(res, 404, { error: 'Conta não encontrada.' });
+      const result = FlockCore.purchaseCosmetic(flockStore, accountsStore, accountsStore.users[idx], body.itemId, body.idempotencyKey || '');
+      accountsStore.users[idx] = Accounts.enforceRoleIntegrity(accountsStore.users[idx]);
+      Accounts.writeStore(accountsStore);
+      FlockCore.writeFlockStore(flockStore);
+      return sendJson(res, 200, {
+        ok: true,
+        item: result.item,
+        receipt: result.receipt,
+        cosmetics: result.cosmetics,
+        user: Accounts.toPrivateProfile(accountsStore.users[idx]),
+      });
+    }
+
+    if (postAction === 'equip_cosmetic') {
+      const accountsStore = Accounts.readStore();
+      const idx = accountsStore.users.findIndex((u) => u.id === currentUser.id);
+      if (idx < 0) return sendJson(res, 404, { error: 'Conta não encontrada.' });
+      const result = FlockCore.equipCosmetic(accountsStore, accountsStore.users[idx], body.itemId, {
+        unequip: Boolean(body.unequip),
+        slot: body.slot || null,
+      });
+      accountsStore.users[idx] = Accounts.enforceRoleIntegrity(accountsStore.users[idx]);
+      Accounts.writeStore(accountsStore);
+      return sendJson(res, 200, {
+        ok: true,
+        cosmetics: result.cosmetics,
+        user: Accounts.toPrivateProfile(accountsStore.users[idx]),
+      });
+    }
+
+    if (postAction === 'toggle_favorite_cosmetic') {
+      const accountsStore = Accounts.readStore();
+      const idx = accountsStore.users.findIndex((u) => u.id === currentUser.id);
+      if (idx < 0) return sendJson(res, 404, { error: 'Conta não encontrada.' });
+      const result = FlockCore.toggleFavoriteCosmetic(accountsStore, accountsStore.users[idx], body.itemId);
+      Accounts.writeStore(accountsStore);
+      return sendJson(res, 200, {
+        ok: true,
+        favorited: result.favorited,
+        cosmetics: result.cosmetics,
+        user: Accounts.toPrivateProfile(accountsStore.users[idx]),
+      });
+    }
+
+    if (postAction === 'set_animation_mode') {
+      const accountsStore = Accounts.readStore();
+      const idx = accountsStore.users.findIndex((u) => u.id === currentUser.id);
+      if (idx < 0) return sendJson(res, 404, { error: 'Conta não encontrada.' });
+      const result = FlockCore.setAnimationMode(accountsStore, accountsStore.users[idx], body.mode);
+      Accounts.writeStore(accountsStore);
+      return sendJson(res, 200, {
+        ok: true,
+        cosmetics: result.cosmetics,
+        user: Accounts.toPrivateProfile(accountsStore.users[idx]),
+      });
+    }
+
+    if (postAction === 'create_community') {
+      const community = FlockCore.createCommunity(flockStore, currentUser, body);
+      FlockCore.writeFlockStore(flockStore);
+      return sendJson(res, 201, { ok: true, community });
+    }
+
+    if (postAction === 'join_community') {
+      const community = FlockCore.joinCommunity(flockStore, currentUser, body.communityId);
+      FlockCore.writeFlockStore(flockStore);
+      return sendJson(res, 200, { ok: true, community });
+    }
+
+    if (postAction === 'community_message') {
+      const resMsg = FlockCore.postCommunityMessage(flockStore, currentUser, body);
+      FlockCore.writeFlockStore(flockStore);
+      return sendJson(res, 201, { ok: true, ...resMsg });
+    }
+
     if (postAction === 'create_post') {
       let postPayload = { ...body };
       if (body.mediaType === 'tiktok' && body.mediaUrl) {
@@ -335,6 +498,27 @@ async function handler(req, res) {
       FlockCore.moderatePost(flockStore, currentUser, body.postId, body.decision || 'remove');
       FlockCore.writeFlockStore(flockStore);
       return sendJson(res, 200, { ok: true });
+    }
+
+    if (postAction === 'complete_mission') {
+      const accountsStore = Accounts.readStore();
+      const idx = accountsStore.users.findIndex((u) => u.id === currentUser.id);
+      if (idx < 0) return sendJson(res, 404, { error: 'Conta não encontrada.' });
+      const result = FlockCore.completeMission(flockStore, accountsStore, accountsStore.users[idx], body.missionId);
+      accountsStore.users[idx] = Accounts.enforceRoleIntegrity(accountsStore.users[idx]);
+      Accounts.writeStore(accountsStore);
+      FlockCore.writeFlockStore(flockStore);
+      return sendJson(res, 200, {
+        ok: true,
+        ...result,
+        user: Accounts.toPrivateProfile(accountsStore.users[idx]),
+      });
+    }
+
+    if (postAction === 'creator_update_pricing') {
+      const result = FlockCore.creatorUpdatePricingOrMission(flockStore, currentUser, body);
+      FlockCore.writeFlockStore(flockStore);
+      return sendJson(res, 200, result);
     }
 
     if (postAction === 'disconnect_tiktok') {

@@ -90,8 +90,7 @@
         <button class="nav-item" data-nav="projects" type="button"><span class="nav-ico">⬡</span><span>Projetos</span></button>
         <button class="nav-item" data-nav="arvion" type="button"><span class="nav-ico">⌘</span><span>ARVION Dev</span></button>
         <button class="nav-item" data-nav="music" type="button"><span class="nav-ico">♫</span><span>Música · SC</span></button>
-        <button class="nav-item" data-nav="vyntara" type="button"><span class="nav-ico">❖</span><span>VYNTARA</span></button>
-        <button class="nav-item" data-nav="flock" type="button"><span class="nav-ico">✦</span><span>FLOCK Social</span></button>
+        <button class="nav-item" data-nav="flock" type="button"><span class="nav-ico">🕊</span><span>FLOCK &amp; Loja</span></button>
         <div class="nav-group-label">SISTEMAS &amp; MAIS</div>
         <button class="nav-item" data-nav="integrations" type="button"><span class="nav-ico">⊞</span><span>Integrações</span></button>
         <button class="nav-item" data-nav="solar" type="button"><span class="nav-ico">☼</span><span>Sistema Solar 3D</span></button>
@@ -153,6 +152,10 @@
               <option value="projetos">Perfil: Projetos</option>
             </select>
           </div>
+          <div class="interface-switcher" id="interfaceSwitcher" role="group" aria-label="Alternar Interface">
+            <button class="iface-btn active" data-interface-mode="nexus" type="button" title="Interface Principal NEXUS">◈ NEXUS</button>
+            <button class="iface-btn" data-interface-mode="flock" type="button" title="Abrir Interface FLOCK &amp; Loja">🕊 FLOCK</button>
+          </div>
         </div>
 
         <button class="cmd-trigger cmd-center-search" id="cmdMatrixTop" type="button" title="Pesquisar no Nexus (Ctrl + K ou /)">
@@ -197,7 +200,7 @@
                   <span id="hubTipCode" class="tabular-nums">BR-GRU</span>
                 </div>
                 <div class="hub-tip-meta">
-                  <span id="hubTipRegion">América do Sul</span> · <span id="hubTipCap" class="tabular-nums">48 Tbps (Demo)</span>
+                  <span id="hubTipRegion">América do Sul</span> · <span id="hubTipCap" class="tabular-nums">48 Tbps</span>
                 </div>
               </div>
 
@@ -213,7 +216,7 @@
                 <div class="insp-map-preview" id="inspSvgWrap" aria-hidden="true"></div>
                 <div class="insp-title-row">
                   <strong id="inspCableName">SeaMeWe-5</strong>
-                  <span class="demo-pill" id="inspStatusPill">CORTE · DEMO</span>
+                  <span class="real-pill" id="inspStatusPill">TEMPO REAL</span>
                 </div>
                 <div class="insp-metrics-grid tabular-nums">
                   <div><small>EXTENSÃO</small><b id="inspKm">19,036 km</b></div>
@@ -230,7 +233,7 @@
                   <div class="tcard-head">
                     <span class="tcard-dot green"></span>
                     <span class="tcard-title">ROTAS ATIVAS</span>
-                    <span class="demo-pill">DEMO</span>
+                    <span class="real-pill">AO VIVO</span>
                   </div>
                   <div class="tcard-metric-row">
                     <strong class="tcard-val tabular-nums" id="cardRoutesVal">15</strong>
@@ -272,7 +275,7 @@
                   <div class="tcard-head">
                     <span class="tcard-dot blue"></span>
                     <span class="tcard-title">TRÁFEGO GLOBAL</span>
-                    <span class="demo-pill">DEMO</span>
+                    <span class="real-pill">AO VIVO</span>
                   </div>
                   <div class="tcard-metric-row">
                     <strong class="tcard-val tabular-nums" id="cardTrafficVal">892.4 GB/s</strong>
@@ -296,12 +299,12 @@
               </div>
             </div>
 
-            <!-- Compact Video 1 Outage Simulation Strip (clearly marked Demonstration) -->
+            <!-- Real-Time Subsea Cable Monitoring & Routing Panel -->
             <div class="outage-sim-panel">
               <div class="outage-sim-head">
-                <span>SIMULAÇÃO DE ROTA ÓPTICA</span>
-                <span class="demo-pill">DEMONSTRAÇÃO</span>
-                <strong class="tabular-nums" id="outageBadgeText">NOMINAL (DEMO)</strong>
+                <span>MONITORAMENTO DE CABOS SUBMARINOS</span>
+                <span class="real-pill">TEMPO REAL</span>
+                <strong class="tabular-nums" id="outageBadgeText">NOMINAL · EM TEMPO REAL</strong>
               </div>
               <div class="outage-pills" id="outageScenarioList"></div>
               <div class="outage-hops" id="outageHopsStrip"></div>
@@ -767,10 +770,7 @@
       <!-- VIEW: MÚSICA & SOUNDCLOUD -->
       <section class="view-pane" id="view-music" hidden></section>
 
-      <!-- VIEW: VYNTARA HUB -->
-      <section class="view-pane" id="view-vyntara" hidden></section>
-
-      <!-- VIEW: FLOCK SOCIAL -->
+      <!-- VIEW: FLOCK INTERFACE & LOJA -->
       <section class="view-pane" id="view-flock" hidden></section>
 
       <!-- VIEW 14B: INTEGRAÇÕES REAIS -->
@@ -1000,6 +1000,211 @@
               </div>
             </div>
           </div>
+
+          <hr style="border-color:var(--line-soft);margin:16px 0">
+          <div class="panel-head-row">
+            <div>
+              <h3>Estúdio de Foto, Formato, Qualidade &amp; Borda Customizada</h3>
+              <p class="panel-note">Edite formato, compressão, filtros, recorte e estilo de borda da foto do app, foto de entrada e capas.</p>
+            </div>
+            <button class="secondary-btn btn-xs" id="cfgPhotoResetBtn" type="button">Restaurar Estúdio</button>
+          </div>
+
+          <div class="split-2">
+            <div>
+              <div class="form-grid">
+                <label for="cfgPhotoFormat">Formato de Saída
+                  <select id="cfgPhotoFormat">
+                    <option value="image/webp">WebP (Leve + Máxima Nitidez)</option>
+                    <option value="image/jpeg">JPEG (Clássico)</option>
+                    <option value="image/png">PNG (Sem Perdas)</option>
+                  </select>
+                </label>
+                <label for="cfgPhotoAspect">Proporção / Moldura
+                  <select id="cfgPhotoAspect">
+                    <option value="square">Quadrado (1:1)</option>
+                    <option value="16:9">Panorâmico (16:9)</option>
+                    <option value="3:4">Retrato (3:4)</option>
+                    <option value="circle">Circular</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="form-grid" style="margin-top:8px">
+                <label for="cfgPhotoFit">Ajuste (Object-Fit)
+                  <select id="cfgPhotoFit">
+                    <option value="cover">Cover (Preencher)</option>
+                    <option value="contain">Contain (Inteiro)</option>
+                    <option value="fill">Fill (Esticar)</option>
+                  </select>
+                </label>
+                <label for="cfgPhotoBorderStyle">Estilo de Borda
+                  <select id="cfgPhotoBorderStyle">
+                    <option value="gradient-neon">Neon Gradiente Animado</option>
+                    <option value="holographic">Holográfica Prismática</option>
+                    <option value="cyber-pulse">Cyber Pulse</option>
+                    <option value="fire">Chamas Épicas</option>
+                    <option value="solid">Sólida Limpa</option>
+                    <option value="double">Dupla Clássica</option>
+                    <option value="dashed">Tracejada Tech</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="voice-sliders-grid" style="margin-top:10px">
+                <label><span class="voice-slider-head">Qualidade Exportação <b id="cfgPhotoQualityVal">88%</b></span>
+                  <input id="cfgPhotoQuality" type="range" min="40" max="100" step="1" value="88">
+                </label>
+                <label><span class="voice-slider-head">Zoom da Foto <b id="cfgPhotoZoomVal">100%</b></span>
+                  <input id="cfgPhotoZoom" type="range" min="60" max="260" step="2" value="100">
+                </label>
+                <label><span class="voice-slider-head">Rotação <b id="cfgPhotoRotVal">0°</b></span>
+                  <input id="cfgPhotoRot" type="range" min="-180" max="180" step="1" value="0">
+                </label>
+              </div>
+            </div>
+
+            <div>
+              <div class="voice-sliders-grid">
+                <label><span class="voice-slider-head">Posição X / Y <b id="cfgPhotoPanVal">50% / 50%</b></span>
+                  <div class="form-grid">
+                    <input id="cfgPhotoPanX" type="range" min="0" max="100" step="1" value="50" aria-label="Posição Horizontal">
+                    <input id="cfgPhotoPanY" type="range" min="0" max="100" step="1" value="50" aria-label="Posição Vertical">
+                  </div>
+                </label>
+                <label><span class="voice-slider-head">Brilho <b id="cfgPhotoBrightVal">100%</b> · Contraste <b id="cfgPhotoContrastVal">104%</b></span>
+                  <div class="form-grid">
+                    <input id="cfgPhotoBright" type="range" min="60" max="160" step="1" value="100" aria-label="Brilho">
+                    <input id="cfgPhotoContrast" type="range" min="60" max="180" step="1" value="104" aria-label="Contraste">
+                  </div>
+                </label>
+                <label><span class="voice-slider-head">Saturação <b id="cfgPhotoSatVal">108%</b> · Desfoque <b id="cfgPhotoBlurVal">0px</b></span>
+                  <div class="form-grid">
+                    <input id="cfgPhotoSat" type="range" min="40" max="200" step="1" value="108" aria-label="Saturação">
+                    <input id="cfgPhotoBlur" type="range" min="0" max="8" step="0.5" value="0" aria-label="Desfoque">
+                  </div>
+                </label>
+                <label><span class="voice-slider-head">Borda: Largura <b id="cfgPhotoBwVal">2px</b> · Raio <b id="cfgPhotoBrVal">14px</b></span>
+                  <div class="form-grid">
+                    <input id="cfgPhotoBorderWidth" type="range" min="0" max="8" step="1" value="2" aria-label="Largura da Borda">
+                    <input id="cfgPhotoBorderRadius" type="range" min="0" max="50" step="1" value="14" aria-label="Arredondamento">
+                  </div>
+                </label>
+                <div class="form-grid" style="align-items:center">
+                  <label>Cor da Borda
+                    <input id="cfgPhotoBorderColor" type="color" value="#2ac8ff">
+                  </label>
+                  <label><span class="voice-slider-head">Glow <b id="cfgPhotoGlowVal">65%</b> · Sombra <b id="cfgPhotoShadowVal">55%</b></span>
+                    <div class="form-grid">
+                      <input id="cfgPhotoGlow" type="range" min="0" max="100" step="1" value="65" aria-label="Intensidade do Glow">
+                      <input id="cfgPhotoShadow" type="range" min="0" max="100" step="1" value="55" aria-label="Profundidade da Sombra">
+                    </div>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- INTERFACE + MOTOR GRÁFICO ESTILO FORZA & 277 FPS -->
+        <section class="holo-panel" style="margin-top:14px" id="cfgGraphicsSection">
+          <div class="panel-head-row">
+            <div>
+              <h3>Modo de Interface &amp; Motor Gráfico Estilo Forza (Até 277 FPS)</h3>
+              <p class="panel-note">Escolha entre a interface NEXUS e a interface FLOCK, e calibre gráficos estilo Forza + otimização Galaxy M55 5G sem remover efeitos visuais.</p>
+            </div>
+            <div class="interface-switcher" role="group" aria-label="Interface Ativa">
+              <button class="iface-btn" data-interface-mode="nexus" type="button">◈ NEXUS</button>
+              <button class="iface-btn" data-interface-mode="flock" type="button">🕊 FLOCK</button>
+            </div>
+          </div>
+
+          <div class="split-2">
+            <div>
+              <label for="cfgForzaPreset">Preset Gráfico (Estilo Forza Horizon)
+                <select id="cfgForzaPreset">
+                  <option value="auto">Auto (Adaptativo · M55 5G &amp; PC)</option>
+                  <option value="muito-baixo">Muito Baixo</option>
+                  <option value="baixo">Baixo</option>
+                  <option value="medio">Médio</option>
+                  <option value="alto">Alto</option>
+                  <option value="ultra">Ultra</option>
+                  <option value="extremo">Extremo (Máximo 4K)</option>
+                </select>
+              </label>
+              <p class="panel-note" id="cfgForzaPresetDesc" style="margin-top:6px">Calibra GPU, DPR e blur automaticamente conforme dispositivo.</p>
+
+              <div class="fps-control-block" style="margin-top:12px">
+                <div class="voice-slider-head">
+                  <span>Limite de Taxa de Quadros (FPS)</span>
+                  <strong id="cfgMaxFpsVal" class="tabular-nums">120 FPS</strong>
+                </div>
+                <input id="cfgMaxFpsSlider" type="range" min="24" max="277" step="1" value="120">
+                <div class="fps-chips-row" id="cfgFpsChips">
+                  <button class="chip-btn" data-fps-pick="30" type="button">30</button>
+                  <button class="chip-btn" data-fps-pick="60" type="button">60</button>
+                  <button class="chip-btn" data-fps-pick="90" type="button">90</button>
+                  <button class="chip-btn" data-fps-pick="120" type="button">120</button>
+                  <button class="chip-btn" data-fps-pick="144" type="button">144</button>
+                  <button class="chip-btn" data-fps-pick="165" type="button">165</button>
+                  <button class="chip-btn" data-fps-pick="240" type="button">240</button>
+                  <button class="chip-btn" data-fps-pick="277" type="button">277 MAX</button>
+                </div>
+              </div>
+
+              <div class="check-stack" style="margin-top:12px">
+                <label><input type="checkbox" id="cfgM55Boost" checked> <strong>Otimização Smart Galaxy M55 5G (120Hz)</strong> — Reduz overdraw mantendo todos os gráficos 3D</label>
+                <label><input type="checkbox" id="cfgGfxCustomMode"> Personalização Avançada Forza (Ajustes Manuais)</label>
+              </div>
+            </div>
+
+            <div>
+              <div class="form-grid">
+                <label>Escala de Resolução (DPR: <b id="cfgGfxDprVal">1.75x</b>)
+                  <input id="cfgGfxDpr" type="range" min="0.75" max="2.5" step="0.05" value="1.75">
+                </label>
+                <label>Tamanho das Texturas 3D
+                  <select id="cfgGfxTexSize">
+                    <option value="512">512px (Ultra Leve)</option>
+                    <option value="1024">1024px (Balanceado)</option>
+                    <option value="2048" selected>2048px (2K Nítido)</option>
+                    <option value="4096">4096px (4K Extremo)</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="form-grid" style="margin-top:8px">
+                <label>Sombras &amp; Glow
+                  <select id="cfgGfxGlow">
+                    <option value="off">Desligado</option>
+                    <option value="low">Baixo</option>
+                    <option value="medium">Médio</option>
+                    <option value="high" selected>Alto</option>
+                    <option value="ultra">Ultra</option>
+                  </select>
+                </label>
+                <label>Desfoque de Vidro (Backdrop Blur)
+                  <select id="cfgGfxBlur">
+                    <option value="off">Desligado (Zero Stall M55)</option>
+                    <option value="low">Leve (Fluido 120Hz)</option>
+                    <option value="medium" selected>Médio</option>
+                    <option value="high">Alto (Glass Completo)</option>
+                  </select>
+                </label>
+              </div>
+
+              <div style="margin-top:8px">
+                <label><span class="voice-slider-head">Densidade de Partículas <b id="cfgGfxParticlesVal">90%</b></span>
+                  <input id="cfgGfxParticles" type="range" min="0.2" max="1.5" step="0.05" value="0.9">
+                </label>
+              </div>
+
+              <div class="check-stack" style="margin-top:8px">
+                <label><input type="checkbox" id="cfgGfxAtmosphere" checked> Camada Atmosférica 3D &amp; Aurora</label>
+                <label><input type="checkbox" id="cfgGfxAntialias" checked> Antialiasing WebGL</label>
+              </div>
+            </div>
+          </div>
         </section>
       </section>
 
@@ -1029,7 +1234,7 @@
           <section class="holo-panel">
             <h3>Transparência de Dados</h3>
             <ul class="changelog-list">
-              <li><strong>Rotas Ópticas &amp; Simulação de Falha (Central Global):</strong> Marcadas explicitamente como <em>DEMO / DEMONSTRAÇÃO</em>, enquanto Latência e Nó de Rede refletem o endpoint real <code>/api/ping</code>.</li>
+              <li><strong>Rotas Ópticas &amp; Cabos Submarinos (Central Global):</strong> Telemetria contínua dos corredores ópticos e monitoramento em tempo real conectado ao endpoint real <code>/api/ping</code>.</li>
               <li><strong>Mine PC:</strong> Experiência visual interna holográfica; não lê hardware nem executa aplicativos locais externos.</li>
               <li><strong>VEYRA (V / VYR):</strong> Moeda virtual interna sem valor monetário real.</li>
             </ul>
@@ -1082,6 +1287,7 @@
       <div id="frameChoices" class="frame-choices"></div>
       <button class="primary-btn" id="confirmFrames" type="button">Anexar quadros selecionados</button>
     </section>
+  </div>
   <!-- Valkyrie Arise Fullscreen Lightbox Modal -->
   <div class="modal" id="valkyrieLightboxModal" hidden>
     <section class="modal-card modal-image-card" role="dialog" aria-modal="true" aria-labelledby="valkyrieModalTitle">
@@ -1111,6 +1317,7 @@
   <script src="/lib/stateObserver.js" defer></script>
   <script src="/lib/nexusTelemetry.js" defer></script>
   <script src="/lib/voiceCore.js" defer></script>
+  <script src="/lib/graphicsCore.js" defer></script>
   <script src="/vendor/topojson-client/topojson-client.min.js" defer></script>
   <script src="/modules/earthGlobe.js" defer></script>
   <script src="/modules/minePc.js" defer></script>

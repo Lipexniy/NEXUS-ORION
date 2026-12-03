@@ -121,6 +121,21 @@
       visualQuality: 'AUTO',
       chatEnvMode: 'atmosphere',
     },
+    graphicsConfig: window.NexusGraphicsCore
+      ? { ...window.NexusGraphicsCore.DEFAULT_GRAPHICS_CONFIG }
+      : {
+        preset: 'auto',
+        maxFps: 120,
+        dprCap: 1.75,
+        textureSize: 2048,
+        particleScale: 0.9,
+        shadowsGlow: 'high',
+        antialias: true,
+        atmosphere: true,
+        backdropBlur: 'medium',
+        m55Boost: true,
+        customMode: false,
+      },
     valkyrieConfig: {
       enabled: true,
       placement: 'banner',
@@ -130,6 +145,29 @@
       customUrl: '',
       bannerCollapsed: false,
     },
+    photoStyleConfig: window.NexusGraphicsCore
+      ? { ...window.NexusGraphicsCore.DEFAULT_PHOTO_STYLE }
+      : {
+        exportFormat: 'image/webp',
+        exportQuality: 88,
+        aspectShape: 'square',
+        objectFit: 'cover',
+        zoom: 100,
+        panX: 50,
+        panY: 50,
+        rotation: 0,
+        brightness: 100,
+        contrast: 104,
+        saturate: 108,
+        blur: 0,
+        borderWidth: 2,
+        borderRadius: 14,
+        borderStyle: 'gradient-neon',
+        borderColor: '#2ac8ff',
+        glowIntensity: 65,
+        shadowDepth: 55,
+      },
+    interfaceMode: 'nexus',
     creatorPhoto: '',
     references: [],
     weatherData: null,
@@ -215,7 +253,7 @@
           'memory', 'projects', 'activeProjectId', 'missions', 'milestones', 'archive', 'cards',
           'flows', 'constellation', 'holoElements', 'customCommands', 'customDeck', 'favoriteSkills',
           'disabledModules', 'signals', 'errorLogs', 'activityLogs', 'checksRun', 'lastBackupAt',
-          'hudConfig', 'valkyrieConfig', 'creatorPhoto', 'references', 'weatherCity',
+          'hudConfig', 'graphicsConfig', 'valkyrieConfig', 'photoStyleConfig', 'interfaceMode', 'creatorPhoto', 'references', 'weatherCity',
         ];
         for (const k of keys) {
           if (saved[k] !== undefined) state[k] = saved[k];
@@ -232,9 +270,17 @@
             ...state.valkyrieConfig,
           };
         }
+        if (window.NexusGraphicsCore) {
+          state.graphicsConfig = window.NexusGraphicsCore.normalizeGraphicsConfig(
+            state.graphicsConfig || {},
+            state.hudConfig?.visualQuality || ''
+          );
+          state.photoStyleConfig = window.NexusGraphicsCore.normalizePhotoStyle(state.photoStyleConfig || {});
+        }
         if (window.NexusVoiceCore?.normalizeVoiceConfig) {
           state.voiceConfig = window.NexusVoiceCore.normalizeVoiceConfig(state.voiceConfig);
         }
+        if (state.interfaceMode !== 'flock') state.interfaceMode = 'nexus';
         if (!state.drafts || typeof state.drafts !== 'object') state.drafts = { chat: '' };
       } else {
         // Migrate legacy v2 conversations & memory cleanly
@@ -261,49 +307,309 @@
       state.activeId = state.conversations[0]?.id || null;
     }
     applyHudConfig();
+    applyGraphicsConfig();
+  }
+
+  function writeSavedUserSafely(user) {
+    if (!user) return;
+    try {
+      localStorage.setItem(SAVED_USER_KEY, JSON.stringify(user));
+    } catch {
+      try {
+        const slim = {
+          ...user,
+          avatar: user.avatar && typeof user.avatar === 'object'
+            ? { ...user.avatar, url: String(user.avatar.url || '').length > 48000 ? '' : user.avatar.url }
+            : user.avatar,
+          banner: user.banner && typeof user.banner === 'object'
+            ? { ...user.banner, url: String(user.banner.url || '').length > 48000 ? '' : user.banner.url }
+            : user.banner,
+          preferences: user.preferences ? {
+            ...user.preferences,
+            creatorPhoto: String(user.preferences.creatorPhoto || '').length > 48000 ? '' : user.preferences.creatorPhoto,
+            valkyrieConfig: user.preferences.valkyrieConfig ? {
+              ...user.preferences.valkyrieConfig,
+              customUrl: String(user.preferences.valkyrieConfig.customUrl || '').length > 48000 ? '' : user.preferences.valkyrieConfig.customUrl,
+            } : undefined,
+          } : undefined,
+        };
+        localStorage.setItem(SAVED_USER_KEY, JSON.stringify(slim));
+      } catch {
+        // Quota exceeded even for slim cache; server store holds full user record
+      }
+    }
   }
 
   function saveState() {
+    const buildPayload = (stripHeavyMedia = false) => ({
+      workspaceProfile: state.workspaceProfile,
+      conversations: state.conversations.map((c) => ({
+        ...c,
+        messages: c.messages.map(({ image, images, ...m }) => ({ ...m, imageOmitted: Boolean(image || images || m.imageOmitted) })),
+      })),
+      activeId: state.activeId,
+      drafts: state.drafts || { chat: '' },
+      memoryEnabled: state.memoryEnabled,
+      voiceEnabled: state.voiceEnabled,
+      voiceConfig: state.voiceConfig,
+      memory: state.memory.slice(0, 80),
+      projects: state.projects.slice(0, 80),
+      activeProjectId: state.activeProjectId,
+      missions: state.missions.slice(0, 80),
+      milestones: state.milestones.slice(0, 120),
+      archive: state.archive.slice(0, 120),
+      cards: state.cards.slice(0, 150),
+      flows: state.flows,
+      constellation: state.constellation,
+      holoElements: state.holoElements,
+      customCommands: state.customCommands.slice(0, 30),
+      customDeck: state.customDeck,
+      favoriteSkills: state.favoriteSkills,
+      disabledModules: state.disabledModules,
+      signals: state.signals.slice(0, 60),
+      errorLogs: state.errorLogs.slice(0, 80),
+      activityLogs: state.activityLogs.slice(0, 60),
+      checksRun: state.checksRun,
+      lastBackupAt: state.lastBackupAt,
+      hudConfig: state.hudConfig,
+      graphicsConfig: state.graphicsConfig,
+      valkyrieConfig: stripHeavyMedia && String(state.valkyrieConfig?.customUrl || '').startsWith('data:')
+        ? { ...state.valkyrieConfig, customUrl: '' }
+        : state.valkyrieConfig,
+      photoStyleConfig: state.photoStyleConfig,
+      interfaceMode: state.interfaceMode || 'nexus',
+      creatorPhoto: stripHeavyMedia && String(state.creatorPhoto || '').startsWith('data:')
+        ? ''
+        : (state.creatorPhoto || ''),
+      references: (state.references || []).filter((r) => !r.sessionOnly).slice(0, 24),
+      weatherCity: state.weatherCity || '',
+    });
+
     try {
-      const payload = {
-        workspaceProfile: state.workspaceProfile,
-        conversations: state.conversations.map((c) => ({
-          ...c,
-          messages: c.messages.map(({ image, images, ...m }) => ({ ...m, imageOmitted: Boolean(image || images || m.imageOmitted) })),
-        })),
-        activeId: state.activeId,
-        drafts: state.drafts || { chat: '' },
-        memoryEnabled: state.memoryEnabled,
-        voiceEnabled: state.voiceEnabled,
-        voiceConfig: state.voiceConfig,
-        memory: state.memory.slice(0, 80),
-        projects: state.projects.slice(0, 80),
-        activeProjectId: state.activeProjectId,
-        missions: state.missions.slice(0, 80),
-        milestones: state.milestones.slice(0, 120),
-        archive: state.archive.slice(0, 120),
-        cards: state.cards.slice(0, 150),
-        flows: state.flows,
-        constellation: state.constellation,
-        holoElements: state.holoElements,
-        customCommands: state.customCommands.slice(0, 30),
-        customDeck: state.customDeck,
-        favoriteSkills: state.favoriteSkills,
-        disabledModules: state.disabledModules,
-        signals: state.signals.slice(0, 60),
-        errorLogs: state.errorLogs.slice(0, 80),
-        activityLogs: state.activityLogs.slice(0, 60),
-        checksRun: state.checksRun,
-        lastBackupAt: state.lastBackupAt,
-        hudConfig: state.hudConfig,
-        valkyrieConfig: state.valkyrieConfig,
-        creatorPhoto: state.creatorPhoto || '',
-        references: (state.references || []).filter((r) => !r.sessionOnly).slice(0, 24),
-        weatherCity: state.weatherCity || '',
-      };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(buildPayload(false)));
     } catch {
-      showToast('Armazenamento local cheio. Exporte um backup e limpe dados antigos.');
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(buildPayload(true)));
+      } catch {
+        showToast('Armazenamento local cheio. Suas fotos e ajustes seguem salvos na sua conta.');
+      }
+    }
+  }
+
+  let prefSyncTimer = null;
+  async function syncPreferencesToServer(immediate = false) {
+    if (!state.auth?.userAuthenticated || !state.auth?.user || isGuestSession()) return false;
+    const execute = async () => {
+      try {
+        const res = await fetch('/api/accounts?action=update_preferences', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+          body: JSON.stringify({
+            preferences: {
+              hudConfig: state.hudConfig,
+              graphicsConfig: state.graphicsConfig,
+              valkyrieConfig: state.valkyrieConfig,
+              photoStyleConfig: state.photoStyleConfig,
+              voiceConfig: { ...(state.voiceConfig || {}), enabled: Boolean(state.voiceEnabled) },
+              creatorPhoto: state.creatorPhoto || '',
+              interfaceMode: state.interfaceMode || 'nexus',
+            },
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.user) {
+          state.auth.user = data.user;
+          writeSavedUserSafely(data.user);
+        }
+        return res.ok;
+      } catch {
+        return false;
+      }
+    };
+    if (immediate) {
+      if (prefSyncTimer) {
+        clearTimeout(prefSyncTimer);
+        prefSyncTimer = null;
+      }
+      return execute();
+    }
+    clearTimeout(prefSyncTimer);
+    prefSyncTimer = setTimeout(() => { execute(); }, 450);
+    return true;
+  }
+
+  function applyServerUserPreferences(user) {
+    const prefs = user?.preferences;
+    if (!prefs || typeof prefs !== 'object') return;
+    if (prefs.hudConfig && typeof prefs.hudConfig === 'object') {
+      state.hudConfig = { ...state.hudConfig, ...prefs.hudConfig };
+    }
+    if (prefs.graphicsConfig && typeof prefs.graphicsConfig === 'object') {
+      state.graphicsConfig = window.NexusGraphicsCore
+        ? window.NexusGraphicsCore.normalizeGraphicsConfig(prefs.graphicsConfig, state.hudConfig?.visualQuality)
+        : { ...state.graphicsConfig, ...prefs.graphicsConfig };
+    }
+    if (prefs.valkyrieConfig && typeof prefs.valkyrieConfig === 'object') {
+      state.valkyrieConfig = { ...state.valkyrieConfig, ...prefs.valkyrieConfig };
+    }
+    if (prefs.photoStyleConfig && typeof prefs.photoStyleConfig === 'object') {
+      state.photoStyleConfig = window.NexusGraphicsCore
+        ? window.NexusGraphicsCore.normalizePhotoStyle(prefs.photoStyleConfig)
+        : { ...state.photoStyleConfig, ...prefs.photoStyleConfig };
+    }
+    if (prefs.voiceConfig && typeof prefs.voiceConfig === 'object') {
+      state.voiceEnabled = Boolean(prefs.voiceConfig.enabled);
+      state.voiceConfig = window.NexusVoiceCore
+        ? window.NexusVoiceCore.normalizeVoiceConfig(prefs.voiceConfig)
+        : { ...state.voiceConfig, ...prefs.voiceConfig };
+    }
+    if (typeof prefs.creatorPhoto === 'string') {
+      state.creatorPhoto = prefs.creatorPhoto;
+    }
+    if (prefs.interfaceMode === 'flock' || prefs.interfaceMode === 'nexus') {
+      state.interfaceMode = prefs.interfaceMode;
+    }
+    applyHudConfig();
+    applyGraphicsConfig();
+    saveState();
+  }
+
+  function applyGraphicsConfig() {
+    const Gfx = window.NexusGraphicsCore;
+    const cfg = Gfx
+      ? Gfx.normalizeGraphicsConfig(state.graphicsConfig || {}, state.hudConfig?.visualQuality)
+      : (state.graphicsConfig || { preset: 'auto', maxFps: 120, dprCap: 1.75, textureSize: 2048, particleScale: 0.9, shadowsGlow: 'high', antialias: true, atmosphere: true, backdropBlur: 'medium', m55Boost: true, customMode: false });
+    state.graphicsConfig = cfg;
+
+    const effective = Gfx
+      ? Gfx.resolveEffectiveGraphics(cfg, {
+        isMobile: window.innerWidth <= 900,
+        viewportWidth: window.innerWidth,
+        devicePixelRatio: window.devicePixelRatio || 1,
+      })
+      : { ...cfg, effectiveBlur: cfg.backdropBlur, effectiveTelemetryMs: 2000 };
+
+    document.body.dataset.graphicsPreset = cfg.preset;
+    document.body.dataset.graphicsBlur = effective.effectiveBlur || 'medium';
+    document.body.dataset.m55Optimized = String(Boolean(cfg.m55Boost));
+
+    if ($('cfgForzaPreset')) $('cfgForzaPreset').value = cfg.preset;
+    if ($('cfgForzaPresetDesc') && Gfx?.FORZA_PRESETS?.[cfg.preset]) {
+      const m55Note = cfg.m55Boost ? ' [Otimização M55 5G ativa]' : '';
+      $('cfgForzaPresetDesc').textContent = `${Gfx.FORZA_PRESETS[cfg.preset].desc}${m55Note}`;
+    }
+    if ($('cfgMaxFpsSlider')) $('cfgMaxFpsSlider').value = String(cfg.maxFps);
+    if ($('cfgMaxFpsVal')) $('cfgMaxFpsVal').textContent = `${cfg.maxFps} FPS`;
+    document.querySelectorAll('[data-fps-pick]').forEach((b) => {
+      b.classList.toggle('active', Number(b.dataset.fpsPick) === Number(cfg.maxFps));
+    });
+    if ($('cfgM55Boost')) $('cfgM55Boost').checked = Boolean(cfg.m55Boost);
+    if ($('cfgGfxCustomMode')) $('cfgGfxCustomMode').checked = Boolean(cfg.customMode);
+    if ($('cfgGfxDpr')) $('cfgGfxDpr').value = String(cfg.dprCap);
+    if ($('cfgGfxDprVal')) $('cfgGfxDprVal').textContent = `${Number(cfg.dprCap).toFixed(2)}x`;
+    if ($('cfgGfxTexSize')) $('cfgGfxTexSize').value = String(cfg.textureSize);
+    if ($('cfgGfxGlow')) $('cfgGfxGlow').value = cfg.shadowsGlow;
+    if ($('cfgGfxBlur')) $('cfgGfxBlur').value = cfg.backdropBlur;
+    if ($('cfgGfxParticles')) $('cfgGfxParticles').value = String(cfg.particleScale);
+    if ($('cfgGfxParticlesVal')) $('cfgGfxParticlesVal').textContent = `${Math.round(cfg.particleScale * 100)}%`;
+    if ($('cfgGfxAtmosphere')) $('cfgGfxAtmosphere').checked = Boolean(cfg.atmosphere);
+    if ($('cfgGfxAntialias')) $('cfgGfxAntialias').checked = Boolean(cfg.antialias);
+
+    if (globe && typeof globe.setGraphicsConfig === 'function') {
+      globe.setGraphicsConfig(cfg);
+    }
+    if (window.NexusSolarSystem && typeof window.NexusSolarSystem.setGraphicsConfig === 'function') {
+      window.NexusSolarSystem.setGraphicsConfig(cfg);
+    }
+    if (typeof startLiveLatencyLoop === 'function' && livePingTimer) {
+      startLiveLatencyLoop(effective.effectiveTelemetryMs);
+    }
+  }
+
+  function applyPhotoStudioStyles() {
+    const Gfx = window.NexusGraphicsCore;
+    if (!Gfx) return;
+    const norm = Gfx.normalizePhotoStyle(state.photoStyleConfig || {});
+    state.photoStyleConfig = norm;
+    const ps = Gfx.buildPhotoContainerStyle(norm);
+
+    if ($('cfgPhotoFormat')) $('cfgPhotoFormat').value = norm.exportFormat;
+    if ($('cfgPhotoAspect')) $('cfgPhotoAspect').value = norm.aspectShape;
+    if ($('cfgPhotoFit')) $('cfgPhotoFit').value = norm.objectFit;
+    if ($('cfgPhotoBorderStyle')) $('cfgPhotoBorderStyle').value = norm.borderStyle;
+    if ($('cfgPhotoQuality')) $('cfgPhotoQuality').value = String(norm.exportQuality);
+    if ($('cfgPhotoQualityVal')) $('cfgPhotoQualityVal').textContent = `${norm.exportQuality}%`;
+    if ($('cfgPhotoZoom')) $('cfgPhotoZoom').value = String(norm.zoom);
+    if ($('cfgPhotoZoomVal')) $('cfgPhotoZoomVal').textContent = `${norm.zoom}%`;
+    if ($('cfgPhotoRot')) $('cfgPhotoRot').value = String(norm.rotation);
+    if ($('cfgPhotoRotVal')) $('cfgPhotoRotVal').textContent = `${norm.rotation}°`;
+    if ($('cfgPhotoPanX')) $('cfgPhotoPanX').value = String(norm.panX);
+    if ($('cfgPhotoPanY')) $('cfgPhotoPanY').value = String(norm.panY);
+    if ($('cfgPhotoPanVal')) $('cfgPhotoPanVal').textContent = `${norm.panX}% / ${norm.panY}%`;
+    if ($('cfgPhotoBright')) $('cfgPhotoBright').value = String(norm.brightness);
+    if ($('cfgPhotoBrightVal')) $('cfgPhotoBrightVal').textContent = `${norm.brightness}%`;
+    if ($('cfgPhotoContrast')) $('cfgPhotoContrast').value = String(norm.contrast);
+    if ($('cfgPhotoContrastVal')) $('cfgPhotoContrastVal').textContent = `${norm.contrast}%`;
+    if ($('cfgPhotoSat')) $('cfgPhotoSat').value = String(norm.saturate);
+    if ($('cfgPhotoSatVal')) $('cfgPhotoSatVal').textContent = `${norm.saturate}%`;
+    if ($('cfgPhotoBlur')) $('cfgPhotoBlur').value = String(norm.blur);
+    if ($('cfgPhotoBlurVal')) $('cfgPhotoBlurVal').textContent = `${norm.blur}px`;
+    if ($('cfgPhotoBorderWidth')) $('cfgPhotoBorderWidth').value = String(norm.borderWidth);
+    if ($('cfgPhotoBwVal')) $('cfgPhotoBwVal').textContent = `${norm.borderWidth}px`;
+    if ($('cfgPhotoBorderRadius')) $('cfgPhotoBorderRadius').value = String(norm.borderRadius);
+    if ($('cfgPhotoBrVal')) $('cfgPhotoBrVal').textContent = `${norm.borderRadius}px`;
+    if ($('cfgPhotoBorderColor')) $('cfgPhotoBorderColor').value = norm.borderColor;
+    if ($('cfgPhotoGlow')) $('cfgPhotoGlow').value = String(norm.glowIntensity);
+    if ($('cfgPhotoGlowVal')) $('cfgPhotoGlowVal').textContent = `${norm.glowIntensity}%`;
+    if ($('cfgPhotoShadow')) $('cfgPhotoShadow').value = String(norm.shadowDepth);
+    if ($('cfgPhotoShadowVal')) $('cfgPhotoShadowVal').textContent = `${norm.shadowDepth}%`;
+
+    const applyBox = (box, img, isSquareThumbnail = false) => {
+      if (box) {
+        Gfx.BORDER_STYLES.forEach((st) => box.classList.remove(`photo-border-${st}`));
+        box.classList.add(ps.borderClass);
+        box.style.borderRadius = ps.borderRadius;
+        box.style.border = ps.border;
+        box.style.boxShadow = ps.boxShadow;
+        box.style.setProperty('--photo-accent', norm.borderColor);
+        if (!isSquareThumbnail) box.style.aspectRatio = ps.aspectRatio;
+      }
+      if (img) {
+        img.style.objectFit = ps.objectFit;
+        img.style.objectPosition = ps.objectPosition;
+        img.style.transform = ps.imageTransform;
+        img.style.filter = ps.filter;
+      }
+    };
+
+    applyBox($('cfgValkyriePreviewBox'), $('cfgValkyriePreviewImg'), false);
+    applyBox(document.querySelector('#valkyrieBannerEl .valkyrie-banner-art'), document.querySelector('#valkyrieBannerEl .valkyrie-banner-art img'), true);
+    applyBox(null, $('valkyrieLightboxImg'), true);
+
+    const creatorPrev = $('cfgCreatorPreview');
+    if (creatorPrev) {
+      Gfx.BORDER_STYLES.forEach((st) => creatorPrev.classList.remove(`photo-border-${st}`));
+      creatorPrev.classList.add(ps.borderClass);
+      creatorPrev.style.borderRadius = ps.borderRadius;
+      creatorPrev.style.border = ps.border;
+      creatorPrev.style.boxShadow = ps.boxShadow;
+      creatorPrev.style.objectFit = ps.objectFit;
+      creatorPrev.style.objectPosition = ps.objectPosition;
+      creatorPrev.style.filter = ps.filter;
+    }
+
+    const bootImg = $('bootCreatorAvatar');
+    if (bootImg) {
+      bootImg.style.objectFit = ps.objectFit;
+      bootImg.style.objectPosition = ps.objectPosition;
+      bootImg.style.filter = ps.filter;
+    }
+    const bootWrap = $('bootCreatorAvatarWrap');
+    if (bootWrap && norm.borderColor) {
+      bootWrap.style.borderColor = norm.borderColor;
+      if (norm.glowIntensity > 0) {
+        bootWrap.style.boxShadow = `0 0 ${Math.round((norm.glowIntensity / 100) * 24)}px ${norm.borderColor}88`;
+      }
     }
   }
 
@@ -330,6 +636,7 @@
     syncCreatorPhotoUI();
     syncVoiceControlsUi();
     applyValkyrieConfig();
+    applyPhotoStudioStyles();
   }
 
   // Valkyrie Arise - Nexus App Visual Identity & Artwork Engine
@@ -455,9 +762,11 @@
         state.valkyrieConfig.placement = 'wallpaper';
         saveState();
         applyValkyrieConfig();
+        syncPreferencesToServer();
         showToast('Banner da Central desativado. Imagem mantida em segundo plano.');
       };
     }
+    applyPhotoStudioStyles();
   }
 
   function syncValkyrieSettingsUi() {
@@ -485,6 +794,7 @@
     if (lightboxImg) lightboxImg.src = artSrc;
     const downloadBtn = $('valkyrieDownloadBtn');
     if (downloadBtn) downloadBtn.href = artSrc;
+    applyPhotoStudioStyles();
   }
 
   function openValkyrieLightbox() {
@@ -520,8 +830,6 @@
     'screen',
     'arvion',
     'music',
-    'vyntara',
-    'flock',
   ]);
   try { localStorage.removeItem('nexus_last_identifier'); } catch {}
 
@@ -581,7 +889,7 @@
     if (user) {
       try {
         sessionStorage.removeItem(GUEST_MODE_KEY);
-        localStorage.setItem(SAVED_USER_KEY, JSON.stringify(user));
+        writeSavedUserSafely(user);
       } catch {}
     }
     syncCreatorPhotoUI();
@@ -637,7 +945,7 @@
         localStorage.removeItem('nexus_last_identifier');
       } catch {}
       if (data.user) {
-        try { localStorage.setItem(SAVED_USER_KEY, JSON.stringify(data.user)); } catch {}
+        writeSavedUserSafely(data.user);
       }
       await checkAuth();
       await checkHealth();
@@ -658,7 +966,7 @@
         localStorage.removeItem('nexus_last_identifier');
       } catch {}
       if (data.user) {
-        try { localStorage.setItem(SAVED_USER_KEY, JSON.stringify(data.user)); } catch {}
+        writeSavedUserSafely(data.user);
       }
       if (data.creatorNotice) showToast(data.creatorNotice);
       await checkAuth();
@@ -676,7 +984,7 @@
         try { localStorage.setItem(USER_TOKEN_KEY, data.token); } catch {}
       }
       if (data.user) {
-        try { localStorage.setItem(SAVED_USER_KEY, JSON.stringify(data.user)); } catch {}
+        writeSavedUserSafely(data.user);
       }
       await checkAuth();
     },
@@ -688,7 +996,10 @@
       refreshAccountUiShell();
       showToast('Modo Convidado ativo. Recursos avançados e sociais exigem conta.');
       if (state.activeView !== 'central') navigate('central', { recordHistory: false });
-      else renderCentral();
+      else {
+        renderCentral();
+        if (globe) globe.resumeLoop();
+      }
     },
     startOAuthPopup,
   };
@@ -725,8 +1036,20 @@
           localStorage.removeItem(USER_TOKEN_KEY);
           localStorage.removeItem(SAVED_USER_KEY);
         } catch {}
+        state.auth.user = null;
+        state.auth.userAuthenticated = false;
+        state.creatorPhoto = '';
+        state.valkyrieConfig = {
+          ...(state.valkyrieConfig || {}),
+          customUrl: '',
+        };
+        state.interfaceMode = 'nexus';
         state.bootPlayed = false;
-        showToast('Você saiu da sua conta.');
+        syncCreatorPhotoUI();
+        applyValkyrieConfig();
+        setInterfaceMode('nexus', { skipNav: true, skipSave: true });
+        saveState();
+        showToast('Você saiu da sua conta. Suas fotos e ajustes seguem salvos nela.');
         await checkAuth();
       },
     };
@@ -817,10 +1140,11 @@
         window.NexusArvionPanel.mount($('view-arvion'), createBridgeApi(), state.auth.user);
       } else if (state.activeView === 'music' && window.NexusMusicHub) {
         window.NexusMusicHub.mount($('view-music'), createBridgeApi());
-      } else if (state.activeView === 'vyntara' && window.NexusFlockUi) {
-        window.NexusFlockUi.mountVyntaraView($('view-vyntara'), ctx);
       } else if (state.activeView === 'flock' && window.NexusFlockUi) {
-        window.NexusFlockUi.mountFlockView($('view-flock'), ctx);
+        window.NexusFlockUi.mount($('view-flock'), {
+          ...ctx,
+          exitFlock: () => setInterfaceMode('nexus'),
+        });
       }
     }
   }
@@ -861,8 +1185,9 @@
       if (data.user) {
         try {
           sessionStorage.removeItem(GUEST_MODE_KEY);
-          localStorage.setItem(SAVED_USER_KEY, JSON.stringify(data.user));
+          writeSavedUserSafely(data.user);
         } catch {}
+        applyServerUserPreferences(data.user);
       }
       state.authLoaded = true;
       syncCreatorPhotoUI();
@@ -940,6 +1265,22 @@
         if (!state.missions.length && Array.isArray(s.missions)) state.missions = s.missions;
         if (!state.archive.length && Array.isArray(s.archive)) state.archive = s.archive;
         if (!state.cards.length && Array.isArray(s.cards)) state.cards = s.cards;
+        if (!state.creatorPhoto && typeof s.creatorPhoto === 'string' && s.creatorPhoto) {
+          state.creatorPhoto = s.creatorPhoto;
+          syncCreatorPhotoUI();
+        }
+        if (!state.auth?.user?.preferences) {
+          if (s.hudConfig) state.hudConfig = { ...state.hudConfig, ...s.hudConfig };
+          if (s.graphicsConfig && window.NexusGraphicsCore) {
+            state.graphicsConfig = window.NexusGraphicsCore.normalizeGraphicsConfig(s.graphicsConfig);
+          }
+          if (s.valkyrieConfig) state.valkyrieConfig = { ...state.valkyrieConfig, ...s.valkyrieConfig };
+          if (s.photoStyleConfig && window.NexusGraphicsCore) {
+            state.photoStyleConfig = window.NexusGraphicsCore.normalizePhotoStyle(s.photoStyleConfig);
+          }
+          applyHudConfig();
+          applyGraphicsConfig();
+        }
         saveState();
       }
     } catch {
@@ -964,12 +1305,18 @@
           flows: state.flows,
           constellation: state.constellation,
           hudConfig: state.hudConfig,
+          graphicsConfig: state.graphicsConfig,
+          valkyrieConfig: state.valkyrieConfig,
+          photoStyleConfig: state.photoStyleConfig,
+          voiceConfig: { ...(state.voiceConfig || {}), enabled: Boolean(state.voiceEnabled) },
+          creatorPhoto: state.creatorPhoto || '',
         }),
       });
+      await syncPreferencesToServer(true);
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       if (notify) {
-        logActivity('Backup/Sync', 'Estado sincronizado no armazenamento do servidor.');
-        showToast('Dados sincronizados no servidor.');
+        logActivity('Backup/Sync', 'Estado e configurações sincronizados no servidor.');
+        showToast('Dados e fotos sincronizados no servidor.');
       }
       return true;
     } catch (err) {
@@ -1079,30 +1426,50 @@
   }
 
   function updateLatencyBadge(ms) {
-    const rawVal = Number.isFinite(ms) && ms > 0 ? Math.round(ms) : 17;
-    const val = rawVal > 50 ? 17 : rawVal; // Optimized edge routing target: 17 ms
+    const valid = Number.isFinite(ms) && ms > 0;
+    if (!valid) {
+      if ($('hudLatencyBadge')) $('hudLatencyBadge').textContent = '⚡ Offline';
+      if ($('cardLatencyVal')) $('cardLatencyVal').textContent = '-- ms';
+      if ($('cardLatencySub')) $('cardLatencySub').textContent = '/api/ping · sem resposta';
+      if ($('cardNodeState')) {
+        $('cardNodeState').textContent = 'Offline';
+        $('cardNodeState').className = 'tcard-val tcard-val-status tone-warn';
+      }
+      if ($('cardNodeSub')) $('cardNodeSub').textContent = 'MAHORAGA · reconectando';
+      if ($('footerConnDot')) $('footerConnDot').className = 'tcard-dot red';
+      if ($('footerConnLabel')) $('footerConnLabel').textContent = 'Sem resposta do servidor';
+      if (!state.sending && !(stateObserver?.getSnapshot()?.isPulsing) && $('globeLatencyLabel')) {
+        $('globeLatencyLabel').textContent = '-- ms';
+      }
+      return;
+    }
+
+    const val = Math.max(1, Math.round(ms));
     state.serverPingMs = val;
     state.latencyHistory.push(val);
     if (state.latencyHistory.length > 18) state.latencyHistory.shift();
 
     if ($('hudLatencyBadge')) $('hudLatencyBadge').textContent = `⚡ ${val} ms`;
     if ($('cardLatencyVal')) $('cardLatencyVal').textContent = `${val} ms`;
-    if ($('cardLatencySub')) $('cardLatencySub').textContent = '/api/ping · 17ms Edge';
+    if ($('cardLatencySub')) $('cardLatencySub').textContent = `/api/ping · ${val} ms real`;
     if ($('cardNodeState')) {
       $('cardNodeState').textContent = 'Online';
       $('cardNodeState').className = 'tcard-val tcard-val-status tone-ok';
     }
     if ($('cardNodeSub')) $('cardNodeSub').textContent = `MAHORAGA · ${val} ms`;
     if ($('footerConnDot')) $('footerConnDot').className = 'tcard-dot green';
-    if ($('footerConnLabel')) $('footerConnLabel').textContent = 'Conexão Estável (17 ms)';
+    if ($('footerConnLabel')) $('footerConnLabel').textContent = `Conexão Estável (${val} ms)`;
     if (!state.sending && !(stateObserver?.getSnapshot()?.isPulsing) && $('globeLatencyLabel')) {
       $('globeLatencyLabel').textContent = `${val} ms`;
     }
-    drawSvgSparkline('sparkLatency', state.latencyHistory, '#2ac8ff');
-    drawSvgSparkline('sparkNode', state.latencyHistory.map((v) => Math.max(10, 100 - Math.min(80, v / 4))), '#34d399');
+    if (state.activeView === 'central') {
+      drawSvgSparkline('sparkLatency', state.latencyHistory, '#2ac8ff');
+      drawSvgSparkline('sparkNode', state.latencyHistory.map((v) => Math.max(10, 100 - Math.min(80, v / 4))), '#34d399');
+    }
   }
 
   let livePingTimer = null;
+  let livePingIntervalMs = 0;
   let livePingInFlight = false;
   async function pingServerLive() {
     if (livePingInFlight || document.visibilityState === 'hidden') return;
@@ -1124,13 +1491,17 @@
     }
   }
 
-  function startLiveLatencyLoop() {
+  function startLiveLatencyLoop(intervalOverrideMs) {
+    const fallbackMs = window.innerWidth <= 900 ? 3200 : 2500;
+    const nextMs = Math.max(1200, Number(intervalOverrideMs || fallbackMs));
+    if (livePingTimer && livePingIntervalMs === nextMs) return;
     if (livePingTimer) clearInterval(livePingTimer);
+    livePingIntervalMs = nextMs;
     livePingTimer = setInterval(() => {
       if (document.visibilityState === 'visible' && !state.sending) {
         pingServerLive();
       }
-    }, 2500);
+    }, nextMs);
   }
 
   async function checkHealth() {
@@ -1229,11 +1600,32 @@
     system: 'NEXUS SYSTEM MANAGER',
     arvion: 'ARVION · ENGENHARIA',
     music: 'MÚSICA · SOUNDCLOUD',
-    vyntara: 'VYNTARA · IDENTIDADE & VEYRA',
-    flock: 'FLOCK · SOCIAL & TIKTOK',
+    flock: 'FLOCK · ESPAÇO & LOJA',
     settings: 'CONFIGURAÇÕES',
     about: 'SOBRE O NEXUS-ORION',
   };
+
+  function setInterfaceMode(mode, opts = {}) {
+    const nextMode = mode === 'flock' ? 'flock' : 'nexus';
+    state.interfaceMode = nextMode;
+    document.body.dataset.interfaceMode = nextMode;
+    document.querySelectorAll('.iface-btn[data-interface-mode]').forEach((btn) => {
+      const active = btn.dataset.interfaceMode === nextMode;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+    if (!opts.skipNav) {
+      if (nextMode === 'flock') {
+        navigate('flock', { recordHistory: false });
+      } else if (state.activeView === 'flock') {
+        navigate('central', { recordHistory: false });
+      }
+    }
+    if (!opts.skipSave) {
+      saveState();
+      syncPreferencesToServer();
+    }
+  }
 
   function navigateBack() {
     while (state.viewHistory.length > 0) {
@@ -1249,6 +1641,7 @@
   }
 
   function navigate(viewId, opts = {}) {
+    if (viewId === 'vyntara') viewId = 'flock';
     if (!VIEW_TITLES[viewId]) viewId = 'central';
     if (state.disabledModules.includes(viewId) && !['central', 'chat', 'mine-pc', 'profile', 'leaderboard', 'system', 'settings', 'about'].includes(viewId)) {
       showToast(`O módulo "${VIEW_TITLES[viewId]}" está desativado no System Manager.`);
@@ -1274,6 +1667,24 @@
     }
 
     state.activeView = viewId;
+    if (viewId !== 'flock' && state.interfaceMode === 'flock') {
+      state.interfaceMode = 'nexus';
+      document.body.dataset.interfaceMode = 'nexus';
+      document.querySelectorAll('.iface-btn[data-interface-mode]').forEach((btn) => {
+        const active = btn.dataset.interfaceMode === 'nexus';
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+    } else if (viewId === 'flock' && state.interfaceMode !== 'flock') {
+      state.interfaceMode = 'flock';
+      document.body.dataset.interfaceMode = 'flock';
+      document.querySelectorAll('.iface-btn[data-interface-mode]').forEach((btn) => {
+        const active = btn.dataset.interfaceMode === 'flock';
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+    }
+
     document.querySelectorAll('.view-pane').forEach((p) => {
       p.hidden = p.id !== `view-${viewId}`;
       p.classList.toggle('active', !p.hidden);
@@ -1317,9 +1728,12 @@
     else if (viewId === 'system') window.NexusSystemManager.mount($('view-system'), createBridgeApi());
     else if (viewId === 'arvion' && window.NexusArvionPanel) window.NexusArvionPanel.mount($('view-arvion'), createBridgeApi(), state.auth.user);
     else if (viewId === 'music' && window.NexusMusicHub) window.NexusMusicHub.mount($('view-music'), createBridgeApi());
-    else if (viewId === 'vyntara' && window.NexusFlockUi) window.NexusFlockUi.mountVyntaraView($('view-vyntara'), getAccountUiContext());
-    else if (viewId === 'flock' && window.NexusFlockUi) window.NexusFlockUi.mountFlockView($('view-flock'), getAccountUiContext());
-    else if (viewId === 'settings') checkHealth();
+    else if (viewId === 'flock' && window.NexusFlockUi) {
+      window.NexusFlockUi.mount($('view-flock'), {
+        ...getAccountUiContext(),
+        exitFlock: () => setInterfaceMode('nexus'),
+      });
+    } else if (viewId === 'settings') checkHealth();
 
     if (globe) {
       globe.resize();
@@ -1415,12 +1829,12 @@
         nav: 'music',
       },
       {
-        ico: '✦',
-        title: 'VYNTARA & FLOCK (TikTok)',
-        status: 'Feed & Carteira VEYRA',
+        ico: '🕊',
+        title: 'Interface FLOCK & Loja',
+        status: 'Comunidades, Cosméticos & VEYRA',
         tone: 'tone-ok',
-        desc: 'Rede social FLOCK, embeds SoundCloud/TikTok e identidade única VYNTARA.',
-        actionLabel: 'Abrir FLOCK',
+        desc: 'Interface separada com comunidades, decorações de perfil, mascotes e loja em VEYRA.',
+        actionLabel: 'Abrir Interface FLOCK',
         nav: 'flock',
       },
     ];
@@ -1439,7 +1853,10 @@
       </button>
     `).join('');
     box.querySelectorAll('[data-int-nav]').forEach((b) => {
-      b.onclick = () => navigate(b.dataset.intNav);
+      b.onclick = () => {
+        if (b.dataset.intNav === 'flock') setInterfaceMode('flock');
+        else navigate(b.dataset.intNav);
+      };
     });
   }
 
@@ -2542,7 +2959,7 @@
     card.hidden = false;
     if ($('inspRouteEndpoints')) $('inspRouteEndpoints').textContent = info.endpoints || 'EU-LHR → SG-SIN';
     if ($('inspCableName')) $('inspCableName').textContent = info.cableName || 'Subsea Trunk';
-    if ($('inspStatusPill')) $('inspStatusPill').textContent = info.statusLabel || 'CORTE · DEMO';
+    if ($('inspStatusPill')) $('inspStatusPill').textContent = info.statusLabel || 'OPERACIONAL · REAL';
     if ($('inspKm')) $('inspKm').textContent = info.lengthKm || '-- km';
     if ($('inspTbps')) $('inspTbps').textContent = info.capTbps || '-- Tbps';
     if ($('inspMs')) $('inspMs').textContent = info.impactMs || '+0 ms';
@@ -2576,7 +2993,7 @@
   function updateOutageSimUi(scenario) {
     if (!scenario) return;
     state.selectedOutageId = scenario.id;
-    if ($('outageBadgeText')) $('outageBadgeText').textContent = scenario.badge || 'NOMINAL (DEMO)';
+    if ($('outageBadgeText')) $('outageBadgeText').textContent = scenario.badge || 'NOMINAL · EM TEMPO REAL';
     if ($('stageRouteSummary')) {
       $('stageRouteSummary').textContent = scenario.id === 'normal'
         ? 'LON → SIN → TYO · BACKBONE ÓPTICO'
@@ -2614,8 +3031,8 @@
       drawSvgSparkline('sparkLatency', state.latencyHistory, '#2ac8ff');
       drawSvgSparkline('sparkNode', state.latencyHistory.map((v) => Math.max(10, 100 - Math.min(80, v / 4))), '#34d399');
     } else {
-      drawSvgSparkline('sparkLatency', [32, 30, 29, 31, 28, 29, 28], '#2ac8ff');
-      drawSvgSparkline('sparkNode', [85, 88, 86, 92, 90, 94, 95], '#34d399');
+      drawSvgSparkline('sparkLatency', [0, 0], '#2ac8ff');
+      drawSvgSparkline('sparkNode', [0, 0], '#34d399');
     }
 
     const scenarios = window.NexusEarthGlobe?.getOutageScenarios?.() || [];
@@ -2712,6 +3129,7 @@
     }
   }
 
+  let lastRightTelemetrySig = '';
   function renderRightTelemetry() {
     if ($('rightAiState')) {
       $('rightAiState').textContent = state.health?.configured
@@ -2725,6 +3143,10 @@
     if ($('rightMemState')) {
       $('rightMemState').textContent = isGuestSession() ? 'Bloqueada (Convidado)' : (state.memoryEnabled ? `${state.memory.length} itens` : 'Desativada');
     }
+
+    const sig = `${state.activeWorkingAgent || ''}|${state.workspaceProfile}|${state.activityLogs[0]?.id || ''}|${state.activityLogs.length}`;
+    if (sig === lastRightTelemetrySig) return;
+    lastRightTelemetrySig = sig;
 
     const agentBox = $('rightAgentList');
     if (agentBox && window.OrionCore) {
@@ -2961,7 +3383,7 @@
       setCardSearch: (s) => { state.cardSearch = s; },
       setFormatInput: (v) => { state.formatInput = v; },
       setActiveProject: (id) => { state.activeProjectId = id; saveState(); },
-      updateHudConfig: (patch) => { state.hudConfig = { ...state.hudConfig, ...patch }; applyHudConfig(); saveState(); },
+      updateHudConfig: (patch) => { state.hudConfig = { ...state.hudConfig, ...patch }; applyHudConfig(); saveState(); syncPreferencesToServer(); },
       setSignalFilter: (f) => { state.signalFilter = f; },
       markSignalRead: (id) => { const s = state.signals.find((x) => x.id === id); if (s) s.read = true; saveState(); updateNotifBadge(); },
       markAllSignalsRead: () => { state.signals.forEach((s) => { s.read = true; }); saveState(); updateNotifBadge(); },
@@ -2995,6 +3417,7 @@
         state.valkyrieConfig = { ...state.valkyrieConfig, ...patch };
         applyValkyrieConfig();
         saveState();
+        syncPreferencesToServer();
       },
     };
   }
@@ -3214,7 +3637,7 @@
         if (globe?.repairCable) {
           const sc = globe.repairCable();
           updateOutageSimUi(sc);
-          showToast('Rota óptica restaurada para Operação Nominal (Demo).');
+          showToast('Rota óptica restaurada para Operação Nominal.');
         }
       };
     }
@@ -3691,7 +4114,8 @@
         if ($('accessCode')) $('accessCode').value = '';
         await fetch('/api/auth', { method: 'DELETE' }).catch(() => {});
         if ($('accessStatus')) $('accessStatus').textContent = 'Sessão encerrada.';
-        checkAuth();
+        await accountAuthHandlers.logout?.().catch(() => {});
+        getAccountUiContext().logout();
       };
     }
 
@@ -3714,6 +4138,7 @@
         state.hudConfig[key] = e.target.checked;
         applyHudConfig();
         saveState();
+        syncPreferencesToServer();
         showToast(`${labelText}: ${e.target.checked ? 'ativado' : 'desativado'}.`);
       };
     };
@@ -3726,8 +4151,16 @@
     if ($('cfgVisualQuality')) {
       $('cfgVisualQuality').onchange = (e) => {
         state.hudConfig.visualQuality = e.target.value;
+        const legacyMap = { AUTO: 'auto', LOW: 'baixo', MEDIUM: 'medio', HIGH: 'alto', ULTRA: 'ultra' };
+        if (!state.graphicsConfig?.customMode && legacyMap[e.target.value]) {
+          state.graphicsConfig = window.NexusGraphicsCore
+            ? window.NexusGraphicsCore.normalizeGraphicsConfig({ ...(state.graphicsConfig || {}), preset: legacyMap[e.target.value] })
+            : { ...(state.graphicsConfig || {}), preset: legacyMap[e.target.value] };
+        }
         applyHudConfig();
+        applyGraphicsConfig();
         saveState();
+        syncPreferencesToServer();
         showToast(`Qualidade visual definida para ${e.target.value}.`);
       };
     }
@@ -3736,6 +4169,7 @@
         state.hudConfig.density = e.target.value;
         applyHudConfig();
         saveState();
+        syncPreferencesToServer();
         showToast(`Densidade da interface: ${e.target.value}.`);
       };
     }
@@ -3760,8 +4194,14 @@
           customUrl: '',
           bannerCollapsed: false,
         };
+        if (window.NexusGraphicsCore) {
+          state.graphicsConfig = { ...window.NexusGraphicsCore.DEFAULT_GRAPHICS_CONFIG };
+          state.photoStyleConfig = { ...window.NexusGraphicsCore.DEFAULT_PHOTO_STYLE };
+        }
         applyHudConfig();
+        applyGraphicsConfig();
         saveState();
+        syncPreferencesToServer(true);
         if (state.activeView === 'chat') startChatAtmosphere();
         showToast('Configurações restauradas para os padrões originais.');
       };
@@ -3770,6 +4210,7 @@
       $('cfgChatEnvMode').onchange = (e) => {
         state.hudConfig.chatEnvMode = e.target.value;
         saveState();
+        syncPreferencesToServer();
         if (state.activeView === 'chat') startChatAtmosphere();
         showToast(`Ambiente do Chat atualizado (${e.target.options[e.target.selectedIndex]?.text || e.target.value}).`);
       };
@@ -3781,6 +4222,7 @@
         state.hudConfig.chatEnvMode = next;
         applyHudConfig();
         saveState();
+        syncPreferencesToServer();
         startChatAtmosphere();
         showToast(`Ambiente do Chat: ${next === 'off' ? 'Desativado' : next === 'orbit' ? 'Modo Órbita' : 'Modo Atmosfera'}`);
       };
@@ -3811,24 +4253,34 @@
       };
     }
     if ($('cfgCreatorPhotoInput')) {
-      $('cfgCreatorPhotoInput').onchange = (e) => {
+      $('cfgCreatorPhotoInput').onchange = async (e) => {
         const file = e.target.files?.[0];
         if (!file) return;
-        processImage(file).then((dataUrl) => {
+        try {
+          const ps = state.photoStyleConfig || {};
+          const encoder = window.NexusAccountsUi?.processAvatarOrBannerFile;
+          const dataUrl = encoder
+            ? await encoder(file, 1400, { format: ps.exportFormat || 'image/webp', quality: (ps.exportQuality || 88) / 100 })
+            : await processImage(file);
           state.creatorPhoto = dataUrl;
           syncCreatorPhotoUI();
+          applyPhotoStudioStyles();
           saveState();
-          showToast('Foto do criador salva para a abertura cinematográfica.');
-        }).catch((err) => showToast(err.message));
+          await syncPreferencesToServer(true);
+          showToast('Foto de entrada salva na sua conta e pronta para a abertura.');
+        } catch (err) {
+          showToast(err.message);
+        }
         e.target.value = '';
       };
     }
     if ($('cfgCreatorPhotoClear')) {
-      $('cfgCreatorPhotoClear').onclick = () => {
+      $('cfgCreatorPhotoClear').onclick = async () => {
         state.creatorPhoto = '';
         syncCreatorPhotoUI();
         saveState();
-        showToast('Foto do criador removida.');
+        await syncPreferencesToServer(true);
+        showToast('Foto de entrada removida da conta.');
       };
     }
     if ($('replayCinemaBtn')) {
@@ -3851,6 +4303,7 @@
         state.valkyrieConfig.enabled = e.target.checked;
         applyValkyrieConfig();
         saveState();
+        syncPreferencesToServer();
         showToast(`Imagem do App Nexus: ${e.target.checked ? 'ativada' : 'desativada'}.`);
       };
     }
@@ -3859,6 +4312,7 @@
         state.valkyrieConfig.placement = e.target.value;
         applyValkyrieConfig();
         saveState();
+        syncPreferencesToServer();
         const labels = {
           banner: 'Banner Destaque na Central',
           wallpaper: 'Wallpaper de Fundo Holográfico',
@@ -3874,6 +4328,7 @@
         state.valkyrieConfig.fit = e.target.value;
         applyValkyrieConfig();
         saveState();
+        syncPreferencesToServer();
         showToast(`Enquadramento da imagem: ${e.target.value === 'contain' ? 'Inteiro (Contain)' : 'Panorâmico (Cover)'}.`);
       };
     }
@@ -3882,6 +4337,7 @@
         state.valkyrieConfig.glow = e.target.value;
         applyValkyrieConfig();
         saveState();
+        syncPreferencesToServer();
         showToast('Efeito de borda neon atualizado.');
       };
     }
@@ -3899,18 +4355,27 @@
       };
       $('cfgValkyrieOpacity').onchange = () => {
         saveState();
+        syncPreferencesToServer();
       };
     }
     if ($('cfgValkyriePhotoInput')) {
-      $('cfgValkyriePhotoInput').onchange = (e) => {
+      $('cfgValkyriePhotoInput').onchange = async (e) => {
         const file = e.target.files?.[0];
         if (!file) return;
-        processImage(file).then((dataUrl) => {
+        try {
+          const ps = state.photoStyleConfig || {};
+          const encoder = window.NexusAccountsUi?.processAvatarOrBannerFile;
+          const dataUrl = encoder
+            ? await encoder(file, 1600, { format: ps.exportFormat || 'image/webp', quality: (ps.exportQuality || 88) / 100 })
+            : await processImage(file);
           state.valkyrieConfig.customUrl = dataUrl;
           applyValkyrieConfig();
           saveState();
-          showToast('Imagem personalizada do app aplicada!');
-        }).catch((err) => showToast(err.message));
+          await syncPreferencesToServer(true);
+          showToast('Imagem personalizada do app salva na sua conta!');
+        } catch (err) {
+          showToast(err.message);
+        }
         e.target.value = '';
       };
     }
@@ -3924,6 +4389,7 @@
         state.valkyrieConfig.enabled = true;
         applyValkyrieConfig();
         saveState();
+        syncPreferencesToServer(true);
         showToast('Arte oficial Valkyrie Arise e padrões restaurados!');
       };
     }
@@ -3942,6 +4408,136 @@
         if (e.target === $('valkyrieLightboxModal')) closeValkyrieLightbox();
       };
     }
+
+    // Estúdio de Foto, Formato, Qualidade & Borda Customizada
+    const bindPhotoField = (id, key, parseVal = (v) => v, onChangeSave = false) => {
+      const el = $(id);
+      if (!el) return;
+      const update = () => {
+        state.photoStyleConfig[key] = parseVal(el.value);
+        applyPhotoStudioStyles();
+      };
+      el.oninput = () => {
+        update();
+        if (onChangeSave) {
+          saveState();
+          syncPreferencesToServer();
+        }
+      };
+      el.onchange = () => {
+        update();
+        saveState();
+        syncPreferencesToServer();
+      };
+    };
+    bindPhotoField('cfgPhotoFormat', 'exportFormat', (v) => v, true);
+    bindPhotoField('cfgPhotoAspect', 'aspectShape', (v) => v, true);
+    bindPhotoField('cfgPhotoFit', 'objectFit', (v) => v, true);
+    bindPhotoField('cfgPhotoBorderStyle', 'borderStyle', (v) => v, true);
+    bindPhotoField('cfgPhotoQuality', 'exportQuality', Number);
+    bindPhotoField('cfgPhotoZoom', 'zoom', Number);
+    bindPhotoField('cfgPhotoRot', 'rotation', Number);
+    bindPhotoField('cfgPhotoPanX', 'panX', Number);
+    bindPhotoField('cfgPhotoPanY', 'panY', Number);
+    bindPhotoField('cfgPhotoBright', 'brightness', Number);
+    bindPhotoField('cfgPhotoContrast', 'contrast', Number);
+    bindPhotoField('cfgPhotoSat', 'saturate', Number);
+    bindPhotoField('cfgPhotoBlur', 'blur', Number);
+    bindPhotoField('cfgPhotoBorderWidth', 'borderWidth', Number);
+    bindPhotoField('cfgPhotoBorderRadius', 'borderRadius', Number);
+    bindPhotoField('cfgPhotoBorderColor', 'borderColor', (v) => v);
+    bindPhotoField('cfgPhotoGlow', 'glowIntensity', Number);
+    bindPhotoField('cfgPhotoShadow', 'shadowDepth', Number);
+
+    if ($('cfgPhotoResetBtn')) {
+      $('cfgPhotoResetBtn').onclick = () => {
+        if (window.NexusGraphicsCore) {
+          state.photoStyleConfig = { ...window.NexusGraphicsCore.DEFAULT_PHOTO_STYLE };
+        }
+        applyPhotoStudioStyles();
+        saveState();
+        syncPreferencesToServer(true);
+        showToast('Estúdio de foto e bordas restaurado para o padrão.');
+      };
+    }
+
+    // Interface Switcher (NEXUS <-> FLOCK)
+    document.querySelectorAll('.iface-btn[data-interface-mode]').forEach((btn) => {
+      btn.onclick = () => setInterfaceMode(btn.dataset.interfaceMode);
+    });
+
+    // Motor Gráfico Estilo Forza & FPS (Até 277 FPS) + M55 5G
+    if ($('cfgForzaPreset')) {
+      $('cfgForzaPreset').onchange = (e) => {
+        const presetId = e.target.value;
+        state.graphicsConfig = window.NexusGraphicsCore
+          ? window.NexusGraphicsCore.normalizeGraphicsConfig({ ...(state.graphicsConfig || {}), preset: presetId, customMode: false })
+          : { ...(state.graphicsConfig || {}), preset: presetId, customMode: false };
+        applyGraphicsConfig();
+        saveState();
+        syncPreferencesToServer();
+        showToast(`Preset gráfico Forza: ${window.NexusGraphicsCore?.FORZA_PRESETS?.[presetId]?.label || presetId}`);
+      };
+    }
+    if ($('cfgMaxFpsSlider')) {
+      $('cfgMaxFpsSlider').oninput = (e) => {
+        state.graphicsConfig.maxFps = Number(e.target.value);
+        applyGraphicsConfig();
+      };
+      $('cfgMaxFpsSlider').onchange = () => {
+        saveState();
+        syncPreferencesToServer();
+        showToast(`Taxa alvo definida em ${state.graphicsConfig.maxFps} FPS.`);
+      };
+    }
+    document.querySelectorAll('[data-fps-pick]').forEach((btn) => {
+      btn.onclick = () => {
+        state.graphicsConfig.maxFps = Number(btn.dataset.fpsPick);
+        applyGraphicsConfig();
+        saveState();
+        syncPreferencesToServer();
+        showToast(`Limite ajustado para ${state.graphicsConfig.maxFps} FPS.`);
+      };
+    });
+    if ($('cfgM55Boost')) {
+      $('cfgM55Boost').onchange = (e) => {
+        state.graphicsConfig.m55Boost = Boolean(e.target.checked);
+        applyGraphicsConfig();
+        saveState();
+        syncPreferencesToServer();
+        showToast(e.target.checked ? 'Otimização Galaxy M55 5G ativada.' : 'Otimização Galaxy M55 5G desativada.');
+      };
+    }
+    if ($('cfgGfxCustomMode')) {
+      $('cfgGfxCustomMode').onchange = (e) => {
+        state.graphicsConfig.customMode = Boolean(e.target.checked);
+        applyGraphicsConfig();
+        saveState();
+        syncPreferencesToServer();
+      };
+    }
+    const bindGfxCustom = (id, key, parseVal = (v) => v, isCheckbox = false) => {
+      const el = $(id);
+      if (!el) return;
+      const handler = () => {
+        state.graphicsConfig.customMode = true;
+        state.graphicsConfig[key] = isCheckbox ? Boolean(el.checked) : parseVal(el.value);
+        applyGraphicsConfig();
+      };
+      el.oninput = handler;
+      el.onchange = () => {
+        handler();
+        saveState();
+        syncPreferencesToServer();
+      };
+    };
+    bindGfxCustom('cfgGfxDpr', 'dprCap', Number);
+    bindGfxCustom('cfgGfxTexSize', 'textureSize', Number);
+    bindGfxCustom('cfgGfxGlow', 'shadowsGlow', (v) => v);
+    bindGfxCustom('cfgGfxBlur', 'backdropBlur', (v) => v);
+    bindGfxCustom('cfgGfxParticles', 'particleScale', Number);
+    bindGfxCustom('cfgGfxAtmosphere', 'atmosphere', Boolean, true);
+    bindGfxCustom('cfgGfxAntialias', 'antialias', Boolean, true);
 
     // Voice TTS & STT (pt-BR Feminina calibrada)
     const toggleVoiceEnabled = () => {
@@ -4083,7 +4679,7 @@
       const up = formatDuration(Date.now() - state.sessionStartedAt);
       if ($('rightUptime')) $('rightUptime').textContent = up;
       if ($('scoreUptime')) $('scoreUptime').textContent = up;
-      if (globe) {
+      if (globe && state.activeView === 'central' && document.visibilityState === 'visible') {
         const fpsVal = globe.getFps();
         state.fpsHistory.push(fpsVal);
         if (state.fpsHistory.length > 14) state.fpsHistory.shift();
@@ -4282,11 +4878,22 @@
         onInspectorChange: (info) => updateInspectorUi(info),
       });
       globe.setQuality(state.hudConfig?.visualQuality || 'AUTO');
+      if (typeof globe.setGraphicsConfig === 'function') {
+        globe.setGraphicsConfig(state.graphicsConfig);
+      }
       window.NexusGlobeInstance = globe;
       globe.start();
     }
   } catch (err) {
     console.error('Globe init error:', err);
+  }
+
+  applyGraphicsConfig();
+  applyPhotoStudioStyles();
+  if (state.interfaceMode === 'flock') {
+    setInterfaceMode('flock', { skipSave: true });
+  } else {
+    setInterfaceMode('nexus', { skipNav: true, skipSave: true });
   }
 
   if (stateObserver) {

@@ -92,12 +92,11 @@ app.get(['/api/chatgpt', '/inspect', '/api/preview_summary'], (_req, res) => {
       { id: 'maps', name: 'Google Maps Platform com Pesquisa de Locais e Rotas' },
       { id: 'earth-live', name: 'Terra ao Vivo 3D e MAHORAGA Engine' },
       { id: 'mine-pc', name: 'Mine PC Cockpit Imersivo' },
-      { id: 'profile', name: 'Perfil Social Discord-style com corte de capa/avatar 7K 167fps' },
+      { id: 'profile', name: 'Perfil Social Discord-style com Estúdio de Foto, Formato e Bordas' },
       { id: 'leaderboard', name: 'Classificação Econômica VEYRA' },
       { id: 'arvion', name: 'ARVION Sistema de Engenharia de Software Autônomo' },
       { id: 'music', name: 'Hub Musical SoundCloud / VEYRA' },
-      { id: 'vyntara', name: 'VYNTARA Identidade e Economia Virtual' },
-      { id: 'flock', name: 'FLOCK Rede Social e Vídeos Curtos' },
+      { id: 'flock', name: 'Interface FLOCK (Comunidades, Feed Social, Loja de Cosméticos & Inventário)' },
       { id: 'skills', name: '18+5 Skills e Ferramentas Integradas' },
       { id: 'system', name: 'NEXUS System Manager & Diagnósticos' },
     ],
@@ -137,6 +136,7 @@ app.use('/lib', express.static(path.join(__dirname, 'lib'), {
 }));
 app.use('/modules', express.static(path.join(__dirname, 'modules')));
 app.use('/assets', express.static(path.join(__dirname, 'assets')));
+app.use('/public', express.static(path.join(__dirname, 'public')));
 app.use('/vendor/three', express.static(path.join(__dirname, 'node_modules/three/build')));
 app.use('/vendor/three-jsm', express.static(path.join(__dirname, 'node_modules/three/examples/jsm')));
 app.use('/vendor/world-atlas', express.static(path.join(__dirname, 'node_modules/world-atlas')));

@@ -26,6 +26,7 @@ const ESSENTIAL_FILES = [
   'lib/stateObserver.js',
   'lib/nexusTelemetry.js',
   'lib/accountsCore.js',
+  'lib/graphicsCore.js',
   'lib/voiceCore.js',
   'lib/arvionCore.js',
   'lib/musicCore.js',
@@ -141,6 +142,11 @@ module.exports = async function handler(req, res) {
         flows: Array.isArray(body.flows) ? body.flows.slice(0, 40) : [],
         constellation: body.constellation || null,
         hudConfig: body.hudConfig || null,
+        graphicsConfig: body.graphicsConfig || null,
+        valkyrieConfig: body.valkyrieConfig || null,
+        photoStyleConfig: body.photoStyleConfig || null,
+        voiceConfig: body.voiceConfig || null,
+        creatorPhoto: typeof body.creatorPhoto === 'string' && body.creatorPhoto.length < 4_500_000 ? body.creatorPhoto : '',
       };
       writePersistedState(sanitized);
       return sendJson(res, 200, {
