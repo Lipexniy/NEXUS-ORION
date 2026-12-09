@@ -15,12 +15,8 @@ const express = require('express');
       if (eq <= 0) continue;
       const key = line.slice(0, eq).trim();
       let val = line.slice(eq + 1).trim();
-      if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
-        val = val.slice(1, -1);
-      }
-      if (key && !(key in process.env)) {
-        process.env[key] = val;
-      }
+      if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) val = val.slice(1, -1);
+      if (key && !(key in process.env)) process.env[key] = val;
     }
   } catch {
     // Ignore malformed .env file
@@ -34,6 +30,7 @@ const systemHandler = require('./api/system');
 const mapsHandler = require('./api/maps');
 const scienceHandler = require('./api/science');
 const arvionHandler = require('./api/arvion');
+const arvionWorkflowHandler = require('./api/arvion-workflow');
 const musicHandler = require('./api/music');
 const flockHandler = require('./api/flock');
 
@@ -46,12 +43,8 @@ app.set('trust proxy', 1);
 app.use(express.json({ limit: '35mb' }));
 
 app.use((err, _req, res, next) => {
-  if (err && err.type === 'entity.parse.failed') {
-    return res.status(400).json({ error: 'Corpo JSON inválido.' });
-  }
-  if (err && err.type === 'entity.too.large') {
-    return res.status(413).json({ error: 'Solicitação acima do limite permitido.' });
-  }
+  if (err && err.type === 'entity.parse.failed') return res.status(400).json({ error: 'Corpo JSON inválido.' });
+  if (err && err.type === 'entity.too.large') return res.status(413).json({ error: 'Solicitação acima do limite permitido.' });
   next(err);
 });
 
@@ -71,6 +64,7 @@ app.all('/api/chat', (req, res) => chatHandler(req, res));
 app.all('/api/system', (req, res) => systemHandler(req, res));
 app.all('/api/maps', (req, res) => mapsHandler(req, res));
 app.all('/api/arvion', (req, res) => arvionHandler(req, res));
+app.all('/api/arvion-workflow', (req, res) => arvionWorkflowHandler(req, res));
 app.all('/api/music', (req, res) => musicHandler(req, res));
 app.all('/api/flock', (req, res) => flockHandler(req, res));
 app.all('/api/ping', (req, res) => scienceHandler(req, res));
@@ -109,29 +103,13 @@ app.get(['/api/chatgpt', '/inspect', '/api/preview_summary'], (_req, res) => {
   res.end(JSON.stringify(summary, null, 2));
 });
 
-const staticFiles = [
-  '/index.html',
-  '/app.js',
-  '/styles.css',
-  '/sw.js',
-  '/manifest.webmanifest',
-];
-
-app.get('/', (_req, res) => {
-  res.sendFile(path.join(__dirname, 'index.html'));
-});
-
-for (const file of staticFiles) {
-  app.get(file, (_req, res) => {
-    res.sendFile(path.join(__dirname, file.slice(1)));
-  });
-}
+const staticFiles = ['/index.html', '/app.js', '/styles.css', '/sw.js', '/manifest.webmanifest'];
+app.get('/', (_req, res) => res.sendFile(path.join(__dirname, 'index.html')));
+for (const file of staticFiles) app.get(file, (_req, res) => res.sendFile(path.join(__dirname, file.slice(1))));
 
 app.use('/lib', express.static(path.join(__dirname, 'lib'), {
   setHeaders: (res, filePath) => {
-    if (filePath.endsWith('.test.js')) {
-      res.statusCode = 404;
-    }
+    if (filePath.endsWith('.test.js')) res.statusCode = 404;
   },
 }));
 app.use('/modules', express.static(path.join(__dirname, 'modules')));
@@ -142,6 +120,4 @@ app.use('/vendor/three-jsm', express.static(path.join(__dirname, 'node_modules/t
 app.use('/vendor/world-atlas', express.static(path.join(__dirname, 'node_modules/world-atlas')));
 app.use('/vendor/topojson-client', express.static(path.join(__dirname, 'node_modules/topojson-client/dist')));
 
-app.listen(PORT, HOST, () => {
-  console.log(`NEXUS-ORION listening on http://${HOST}:${PORT}`);
-});
+app.listen(PORT, HOST, () => console.log(`NEXUS-ORION listening on http://${HOST}:${PORT}`));
