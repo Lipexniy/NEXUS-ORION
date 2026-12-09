@@ -190,9 +190,11 @@
                 </details>
               `).join('')}
               ${p.githubSync?.branchUrl ? `<p class="panel-note tone-ok">Branch sincronizada no GitHub: <code>${esc(p.githubSync.branchName)}</code></p>` : ''}
+              ${p.githubPullRequest?.number ? `<p class="panel-note tone-cyan">Pull Request aberto: <a href="${esc(p.githubPullRequest.url)}" target="_blank" rel="noopener noreferrer">PR #${esc(String(p.githubPullRequest.number))}</a> · <span class="badge-chip tone-muted">Revisão pendente — sem merge automático</span></p>` : ''}
               <div class="inline-btns arvion-prop-actions">
                 <button class="secondary-btn btn-xs" data-prop-test="${esc(p.id)}" type="button">▶ Testar Proposta</button>
                 <button class="secondary-btn btn-xs" data-prop-push="${esc(p.id)}" type="button">↗ Enviar Branch GitHub</button>
+                ${p.githubSync?.branchName && !p.githubPullRequest?.number && p.testResults?.ok && p.status !== 'rejected' ? `<button class="secondary-btn btn-xs" data-prop-pr="${esc(p.id)}" type="button">⇅ Abrir Pull Request</button>` : ''}
                 ${p.status !== 'applied' && p.status !== 'rejected' ? `<button class="primary-btn btn-xs" data-prop-apply="${esc(p.id)}" type="button">✓ Aprovar e Aplicar</button>` : ''}
                 ${p.status === 'applied' ? `<button class="danger-btn btn-xs" data-prop-revert="${esc(p.id)}" type="button">↺ Reverter Snapshot</button>` : ''}
                 ${p.status !== 'applied' && p.status !== 'rejected' ? `<button class="danger-btn btn-xs" data-prop-reject="${esc(p.id)}" type="button">Descartar</button>` : ''}
@@ -524,6 +526,32 @@
         }
       };
     });
+
+    // ── ARVION PR WORKFLOW (infinall/arvion-pr-flow) ───────────────────────────
+    // Abre um Pull Request draft no GitHub para a proposta. Nunca faz merge.
+    // Visível apenas quando: branch enviada + testes OK + PR ainda não existe.
+    container.querySelectorAll('[data-prop-pr]').forEach((btn) => {
+      btn.onclick = async () => {
+        btn.disabled = true;
+        try {
+          const data = await apiJson('/api/arvion-workflow', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'open_pull_request', proposalId: btn.dataset.propPr }),
+          }, api);
+          if (localState.overview) {
+            const idx = localState.overview.proposals.findIndex((p) => p.id === data.proposal?.id);
+            if (idx >= 0) localState.overview.proposals[idx] = data.proposal;
+          }
+          render(container, api);
+          api.toast(`Pull Request #${data.pullRequest.number} aberto como rascunho — revisão pendente, sem merge automático.`);
+        } catch (err) {
+          api.toast(err.message);
+          btn.disabled = false;
+        }
+      };
+    });
+    // ──────────────────────────────────────────────────────────────────────────
   }
 
   function wireConnectorEvents(container, api) {
@@ -649,24 +677,13 @@
           }, api);
           localState.overview.connectors = data.connectors;
           localState.overview.auditLog = data.auditLog;
+          localState.connectorMsg = 'Servidor MCP removido.';
           render(container, api);
         } catch (err) {
           api.toast(err.message);
         }
       };
     });
-  }
-
-  async function loadFileIntoEditor(filePath, container, api) {
-    try {
-      const data = await apiJson(`/api/arvion?action=file&path=${encodeURIComponent(filePath)}`, {}, api);
-      localState.selectedPath = data.file.path;
-      localState.editorLoadedPath = data.file.path;
-      localState.editorContent = data.file.content || '';
-      render(container, api);
-    } catch (err) {
-      api.toast(err.message);
-    }
   }
 
   async function loadOverviewAndRender(container, api) {
@@ -684,8 +701,20 @@
       render(container, api);
     } catch (err) {
       localState.loading = false;
-      api.toast(err.message);
       render(container, api);
+      api.toast(`Erro ao carregar ARVION: ${err.message}`);
+    }
+  }
+
+  async function loadFileIntoEditor(filePath, container, api) {
+    try {
+      const data = await apiJson(`/api/arvion?action=file&path=${encodeURIComponent(filePath)}`, {}, api);
+      localState.selectedPath = data.file.path;
+      localState.editorLoadedPath = data.file.path;
+      localState.editorContent = data.file.content || '';
+      render(container, api);
+    } catch (err) {
+      api.toast(`Erro ao carregar arquivo: ${err.message}`);
     }
   }
 
